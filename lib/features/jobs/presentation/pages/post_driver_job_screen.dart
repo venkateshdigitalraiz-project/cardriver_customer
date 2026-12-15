@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 // import 'package:google_places_flutter/model/prediction.dart';
 // import 'package:http/http.dart' as http;
+import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -14,6 +15,9 @@ import '../../data/repositories/jobs_repository_impl.dart';
 import '../../domain/entities/create_job_request_entity.dart';
 import '../../domain/usecases/post_user_job_usecase.dart';
 import '../../../booking/domain/usecases/get_charges_usecase.dart';
+import '../../../booking/presentation/bloc/payment/booking_payment_bloc.dart';
+import '../../../booking/presentation/bloc/payment/booking_payment_event.dart';
+import '../../../booking/presentation/bloc/payment/booking_payment_state.dart';
 import '../bloc/post_job_bloc.dart';
 import '../bloc/post_job_event.dart';
 import '../bloc/post_job_state.dart';
@@ -23,13 +27,18 @@ class PostDriverJobScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => PostJobBloc(
-        postUserJobUseCase: PostUserJobUseCase(
-          JobsRepositoryImpl(remoteDataSource: JobsRemoteDataSourceImpl()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => PostJobBloc(
+            postUserJobUseCase: PostUserJobUseCase(
+              JobsRepositoryImpl(remoteDataSource: JobsRemoteDataSourceImpl()),
+            ),
+            getChargesUseCase: context.read<GetChargesUseCase>(),
+          )..add(const LoadJobChargesEvent()),
         ),
-        getChargesUseCase: context.read<GetChargesUseCase>(),
-      )..add(const LoadJobChargesEvent()),
+        BlocProvider(create: (_) => BookingPaymentBloc()),
+      ],
       child: const _PostDriverJobView(),
     );
   }
@@ -59,6 +68,8 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
   int? _minMonthlySalary;
   String _selectedPaymentMethod = 'razorpay';
   final double _paymentFee = 499.0;
+  bool _isAwaitingRazorpay = false;
+  bool _razorpayCompleted = false;
 
   final Map<String, String> _jobTypeLabels = {
     'full_time': 'Full Time',
@@ -174,9 +185,19 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
     }
   }
 
-  void _submitJob() {
+  bool _isRazorpayEnabled() {
+    final paymentConfig = ChargesCache.instance.charges?.paymentConfig;
+    return paymentConfig != null &&
+        paymentConfig.isEnabled &&
+        paymentConfig.provider.toLowerCase() == 'razorpay' &&
+        paymentConfig.keyId.trim().isNotEmpty;
+  }
+
+  CreateJobRequestEntity? _validateAndBuildJobRequest({
+    required String paymentMethod,
+  }) {
     if (!_formKey.currentState!.validate()) {
-      return;
+      return null;
     }
 
     if (_locationController.text.trim().isEmpty) {
@@ -187,7 +208,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      return;
+      return null;
     }
 
     if (_selectedTotalHours == null) {
@@ -198,7 +219,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      return;
+      return null;
     }
 
     final salary = int.tryParse(
@@ -213,7 +234,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      return;
+      return null;
     }
 
     if (_minMonthlySalary != null && salary < _minMonthlySalary!) {
@@ -226,7 +247,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      return;
+      return null;
     }
 
     // Format ISO 8601 UTC timestamp: e.g. 2026-12-01T00:00:00.000Z
@@ -241,22 +262,239 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
     final paymentId =
         'pay_${DateTime.now().millisecondsSinceEpoch.toString().substring(4)}';
 
-    final request = CreateJobRequestEntity(
+    return CreateJobRequestEntity(
       title: _titleController.text.trim(),
       monthlySalary: salary,
       totalHours: _selectedTotalHours!,
       joiningDate: isoDate,
       description: _descriptionController.text.trim(),
       paymentAmount: _paymentFee,
-      paymentMethod: _selectedPaymentMethod,
+      paymentMethod: paymentMethod,
       razorpayOrderId: orderId,
       razorpayPaymentId: paymentId,
       razorpaySignature: 'sig_${DateTime.now().millisecondsSinceEpoch}',
       location: _locationController.text.trim(),
       jobType: _selectedJobType,
     );
+  }
 
-    context.read<PostJobBloc>().add(SubmitJobPostEvent(request));
+  void _onPostJobPressed() {
+    final preview = _validateAndBuildJobRequest(
+      paymentMethod: _selectedPaymentMethod,
+    );
+    if (preview == null) return;
+    _showJobPaymentMethodSheet(context);
+  }
+
+  void _showJobPaymentMethodSheet(BuildContext rootContext) {
+    String tempSelected = 'razorpay';
+
+    showModalBottomSheet<void>(
+      context: rootContext,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Payment Method',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1E1E24),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Complete payment via Razorpay to post job',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: Colors.grey.shade600,
+                            size: 22,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _buildJobPaymentRadioTile(
+                      value: 'razorpay',
+                      groupValue: tempSelected,
+                      title: 'Razorpay Payment',
+                      subtitle:
+                          'Pay online securely via UPI, Card or NetBanking',
+                      icon: Icons.account_balance_wallet_rounded,
+                      iconColor: const Color(0xFF4338CA),
+                      onChanged: (val) {
+                        setModalState(() => tempSelected = val);
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          setState(() {
+                            _selectedPaymentMethod = 'razorpay';
+                            _isAwaitingRazorpay = false;
+                            _razorpayCompleted = false;
+                          });
+                          final request = _validateAndBuildJobRequest(
+                            paymentMethod: 'razorpay',
+                          );
+                          if (request != null) {
+                            rootContext.read<PostJobBloc>().add(
+                              SubmitJobPostEvent(request),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1E3A8A),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Continue to Razorpay',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildJobPaymentRadioTile({
+    required String value,
+    required String groupValue,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required ValueChanged<String> onChanged,
+  }) {
+    final bool isSelected = value == groupValue;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onChanged(value),
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? iconColor.withValues(alpha: 0.06)
+                : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? iconColor : const Color(0xFFE2E8F0),
+              width: isSelected ? 1.6 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Radio<String>(
+                value: value,
+                groupValue: groupValue,
+                activeColor: iconColor,
+                onChanged: (v) {
+                  if (v != null) onChanged(v);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -288,51 +526,110 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           child: Container(color: const Color(0xFFE2E8F0), height: 1),
         ),
       ),
-      body: BlocConsumer<PostJobBloc, PostJobState>(
-        listenWhen: (previous, current) =>
-            previous.isFailure != current.isFailure ||
-            (current.errorMessage != null &&
-                previous.errorMessage != current.errorMessage) ||
-            (previous.permanentJobs != current.permanentJobs &&
-                current.permanentJobs.isNotEmpty),
-        listener: (context, state) {
-          if (state.permanentJobs.isNotEmpty && _selectedTotalHours == null) {
-            final defaultJob = state.permanentJobs.first;
+      body: BlocListener<BookingPaymentBloc, BookingPaymentState>(
+        listener: (context, paymentState) {
+          if (paymentState.status == BookingPaymentStatus.success) {
             setState(() {
-              _selectedTotalHours = defaultJob.totalHours;
-              _minMonthlySalary = defaultJob.monthlySalary;
-              if (_salaryController.text.trim().isEmpty) {
-                _salaryController.text = defaultJob.monthlySalary.toString();
-              }
+              _isAwaitingRazorpay = false;
+              _razorpayCompleted = true;
             });
-          }
-          if (state.isFailure && state.errorMessage != null) {
+          } else if (paymentState.status == BookingPaymentStatus.failure) {
+            setState(() {
+              _isAwaitingRazorpay = false;
+              _razorpayCompleted = false;
+            });
+            context.read<PostJobBloc>().add(const ResetJobPostEvent());
             ScaffoldMessenger.of(context).hideCurrentSnackBar();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Row(
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(state.errorMessage!)),
-                  ],
+                content: Text(
+                  paymentState.errorMessage ??
+                      'Payment failed. Please try again.',
                 ),
                 backgroundColor: Colors.red.shade700,
                 behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
               ),
             );
           }
         },
-        builder: (context, state) {
-          if (state.isSuccess) {
-            return _buildSuccessView(context, state);
-          }
+        child: BlocConsumer<PostJobBloc, PostJobState>(
+          listenWhen: (previous, current) =>
+              previous.isSuccess != current.isSuccess ||
+              previous.isFailure != current.isFailure ||
+              (current.errorMessage != null &&
+                  previous.errorMessage != current.errorMessage) ||
+              (previous.permanentJobs != current.permanentJobs &&
+                  current.permanentJobs.isNotEmpty),
+          listener: (context, state) {
+            if (state.permanentJobs.isNotEmpty && _selectedTotalHours == null) {
+              final defaultJob = state.permanentJobs.first;
+              setState(() {
+                _selectedTotalHours = defaultJob.totalHours;
+                _minMonthlySalary = defaultJob.monthlySalary;
+                if (_salaryController.text.trim().isEmpty) {
+                  _salaryController.text = defaultJob.monthlySalary.toString();
+                }
+              });
+            }
+            if (state.isSuccess) {
+              final paymentConfig = ChargesCache.instance.charges?.paymentConfig;
+              if (_selectedPaymentMethod == 'razorpay' &&
+                  paymentConfig != null &&
+                  paymentConfig.isEnabled &&
+                  paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                  paymentConfig.keyId.trim().isNotEmpty &&
+                  _paymentFee > 0 &&
+                  !_razorpayCompleted) {
+                setState(() {
+                  _isAwaitingRazorpay = true;
+                });
+                final jobId = state.response?.data?.jobId ?? '';
+                context.read<BookingPaymentBloc>().add(
+                  StartRazorpayPaymentEvent(
+                    keyId: paymentConfig.keyId,
+                    amountInInr: _paymentFee,
+                    currency: paymentConfig.currency,
+                    bookingId: jobId,
+                    description: jobId.isNotEmpty
+                        ? 'Job Posting #$jobId'
+                        : 'Job Posting Fee',
+                  ),
+                );
+              }
+            }
+            if (state.isFailure && state.errorMessage != null) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(state.errorMessage!)),
+                    ],
+                  ),
+                  backgroundColor: Colors.red.shade700,
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              );
+            }
+          },
+          builder: (context, state) {
+            final bool showSuccess =
+                state.isSuccess &&
+                (!_isAwaitingRazorpay &&
+                    (_selectedPaymentMethod != 'razorpay' ||
+                        !_isRazorpayEnabled() ||
+                        _razorpayCompleted));
+            if (showSuccess) {
+              return _buildSuccessView(context, state);
+            }
 
           return SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
@@ -596,7 +893,9 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: state.isLoading ? null : _submitJob,
+                      onPressed: (state.isLoading || _isAwaitingRazorpay)
+                          ? null
+                          : _onPostJobPressed,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF1E3A8A),
                         foregroundColor: Colors.white,
@@ -650,6 +949,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
             ),
           );
         },
+      ),
       ),
     );
   }

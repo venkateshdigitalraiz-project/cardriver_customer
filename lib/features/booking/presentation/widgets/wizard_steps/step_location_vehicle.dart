@@ -3,8 +3,12 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../../core/router/app_router.dart';
+import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/publish_location_field.dart';
+import '../../../domain/entities/stopover_entity.dart';
 import '../../bloc/flow/booking_flow_bloc.dart';
 import '../../bloc/flow/booking_flow_event.dart';
 import '../../bloc/flow/booking_flow_state.dart';
@@ -43,6 +47,60 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
             (1 - math.cos((lon2 - lon1) * p)) /
             2;
     return 12742 * math.asin(math.sqrt(a)); // 2 * R; R = 6371 km
+  }
+
+  Future<void> _openAddStopover(
+    BuildContext context, {
+    String? originAddress,
+    double? originLat,
+    double? originLng,
+    String? destinationAddress,
+    double? destinationLat,
+    double? destinationLng,
+    List<StopoverEntity> stopovers = const [],
+  }) async {
+    final result = await context.push<Map<String, dynamic>>(
+      AppRoutes.addStopover,
+      extra: {
+        'originAddress': originAddress,
+        'originLat': originLat,
+        'originLng': originLng,
+        'destinationAddress': destinationAddress,
+        'destinationLat': destinationLat,
+        'destinationLng': destinationLng,
+        'stopovers': stopovers,
+      },
+    );
+
+    if (result != null && context.mounted) {
+      final updatedOrigin = result['originAddress'] as String?;
+      final updatedOriginLat = result['originLat'] as double?;
+      final updatedOriginLng = result['originLng'] as double?;
+      final updatedDest = result['destinationAddress'] as String?;
+      final updatedDestLat = result['destinationLat'] as double?;
+      final updatedDestLng = result['destinationLng'] as double?;
+      final updatedStopovers =
+          (result['stopovers'] as List<StopoverEntity>?) ?? const [];
+
+      if (updatedOrigin != null) {
+        _pickupController.text = updatedOrigin;
+      }
+      if (updatedDest != null) {
+        _dropController.text = updatedDest;
+      }
+
+      context.read<BookingFlowBloc>().add(
+        UpdateStopoversEvent(
+          stopovers: updatedStopovers,
+          pickupAddress: updatedOrigin,
+          pickupLat: updatedOriginLat,
+          pickupLng: updatedOriginLng,
+          dropAddress: updatedDest,
+          dropLat: updatedDestLat,
+          dropLng: updatedDestLng,
+        ),
+      );
+    }
   }
 
   @override
@@ -221,6 +279,29 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                                           dropLng: details.lng,
                                         ),
                                       );
+
+                                      Future<void>.delayed(
+                                        const Duration(milliseconds: 120),
+                                        () {
+                                          if (!mounted) return;
+                                          final latestRequest = this.context
+                                              .read<BookingFlowBloc>()
+                                              .state
+                                              .request;
+                                          _openAddStopover(
+                                            this.context,
+                                            originAddress:
+                                                latestRequest.pickupAddress,
+                                            originLat: latestRequest.pickupLat,
+                                            originLng: latestRequest.pickupLng,
+                                            destinationAddress:
+                                                details.shortAddress,
+                                            destinationLat: details.lat,
+                                            destinationLng: details.lng,
+                                            stopovers: latestRequest.stopovers,
+                                          );
+                                        },
+                                      );
                                     },
                                   ),
                                 ],
@@ -233,6 +314,67 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                   ),
                 ],
               ),
+              if (state.request.dropAddress != null &&
+                  state.request.dropAddress!.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                InkWell(
+                  onTap: () => _openAddStopover(
+                    context,
+                    originAddress: state.request.pickupAddress,
+                    originLat: state.request.pickupLat,
+                    originLng: state.request.pickupLng,
+                    destinationAddress: state.request.dropAddress,
+                    destinationLat: state.request.dropLat,
+                    destinationLng: state.request.dropLng,
+                    stopovers: state.request.stopovers,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: state.request.stopovers.isNotEmpty
+                            ? AppColors.primary.withValues(alpha: 0.4)
+                            : Colors.grey.shade300,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.alt_route_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            state.request.stopovers.isEmpty
+                                ? 'Add stopovers between origin & destination'
+                                : 'Stopovers (${state.request.stopovers.length}): ${state.request.stopovers.map((s) => s.address).join(' → ')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: Colors.grey.shade600,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
 
               // Journey Type Selection (One Way / Round Trip)

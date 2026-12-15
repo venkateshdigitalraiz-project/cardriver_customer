@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'stopover_entity.dart';
 
 class BookingRequestEntity extends Equatable {
   final String? pickupAddress;
@@ -7,6 +8,7 @@ class BookingRequestEntity extends Equatable {
   final String? dropAddress;
   final double? dropLat;
   final double? dropLng;
+  final List<StopoverEntity> stopovers;
   final String carType;
   final String transmission;
   final String vehicleCategory;
@@ -23,6 +25,7 @@ class BookingRequestEntity extends Equatable {
   final String? driverReturnOption;
   final bool outstationNoteSelected;
   final String? packageNote;
+  final String paymentMethod;
 
   const BookingRequestEntity({
     this.pickupAddress,
@@ -31,6 +34,7 @@ class BookingRequestEntity extends Equatable {
     this.dropAddress,
     this.dropLat,
     this.dropLng,
+    this.stopovers = const [],
     this.carType = 'Honda City',
     this.transmission = 'Manual',
     this.vehicleCategory = 'Hatchback',
@@ -47,6 +51,7 @@ class BookingRequestEntity extends Equatable {
     this.driverReturnOption,
     this.outstationNoteSelected = false,
     this.packageNote,
+    this.paymentMethod = 'cash',
   });
 
   BookingRequestEntity copyWith({
@@ -56,6 +61,7 @@ class BookingRequestEntity extends Equatable {
     String? dropAddress,
     double? dropLat,
     double? dropLng,
+    List<StopoverEntity>? stopovers,
     String? carType,
     String? transmission,
     String? vehicleCategory,
@@ -72,6 +78,7 @@ class BookingRequestEntity extends Equatable {
     String? driverReturnOption,
     bool? outstationNoteSelected,
     String? packageNote,
+    String? paymentMethod,
   }) {
     return BookingRequestEntity(
       pickupAddress: pickupAddress ?? this.pickupAddress,
@@ -80,6 +87,7 @@ class BookingRequestEntity extends Equatable {
       dropAddress: dropAddress ?? this.dropAddress,
       dropLat: dropLat ?? this.dropLat,
       dropLng: dropLng ?? this.dropLng,
+      stopovers: stopovers ?? this.stopovers,
       carType: carType ?? this.carType,
       transmission: transmission ?? this.transmission,
       vehicleCategory: vehicleCategory ?? this.vehicleCategory,
@@ -97,6 +105,7 @@ class BookingRequestEntity extends Equatable {
       outstationNoteSelected:
           outstationNoteSelected ?? this.outstationNoteSelected,
       packageNote: packageNote ?? this.packageNote,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
     );
   }
 
@@ -108,6 +117,7 @@ class BookingRequestEntity extends Equatable {
       dropAddress: null,
       dropLat: null,
       dropLng: null,
+      stopovers: const [],
       carType: carType,
       scheduleDate: scheduleDate,
       scheduleHour: scheduleHour,
@@ -122,6 +132,7 @@ class BookingRequestEntity extends Equatable {
       driverReturnOption: driverReturnOption,
       outstationNoteSelected: outstationNoteSelected,
       packageNote: packageNote,
+      paymentMethod: paymentMethod,
     );
   }
 
@@ -133,6 +144,7 @@ class BookingRequestEntity extends Equatable {
     dropAddress,
     dropLat,
     dropLng,
+    stopovers,
     carType,
     scheduleDate,
     scheduleHour,
@@ -147,5 +159,6 @@ class BookingRequestEntity extends Equatable {
     driverReturnOption,
     outstationNoteSelected,
     packageNote,
+    paymentMethod,
   ];
 }

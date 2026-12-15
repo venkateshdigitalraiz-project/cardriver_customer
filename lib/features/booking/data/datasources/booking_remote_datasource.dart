@@ -75,10 +75,44 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
           if (rawList is List && rawList.isNotEmpty) {
             final first = rawList[0];
             if (first is Map) {
-              return ChargesModel.fromJson(Map<String, dynamic>.from(first));
+              final merged = Map<String, dynamic>.from(first);
+              if (mapData['chargesLimits'] is Map &&
+                  merged['chargesLimits'] == null) {
+                merged['chargesLimits'] = mapData['chargesLimits'];
+              }
+              if (mapData['cancellationPolicy'] is Map &&
+                  merged['cancellationPolicy'] == null) {
+                merged['cancellationPolicy'] = mapData['cancellationPolicy'];
+              }
+              if (mapData['paymentConfig'] is Map &&
+                  merged['paymentConfig'] == null) {
+                merged['paymentConfig'] = mapData['paymentConfig'];
+              }
+              if (mapData['googleMapKey'] != null &&
+                  merged['googleMapKey'] == null) {
+                merged['googleMapKey'] = mapData['googleMapKey'];
+              }
+              return ChargesModel.fromJson(merged);
             }
           } else if (rawList is Map) {
-            return ChargesModel.fromJson(Map<String, dynamic>.from(rawList));
+            final merged = Map<String, dynamic>.from(rawList);
+            if (mapData['chargesLimits'] is Map &&
+                merged['chargesLimits'] == null) {
+              merged['chargesLimits'] = mapData['chargesLimits'];
+            }
+            if (mapData['cancellationPolicy'] is Map &&
+                merged['cancellationPolicy'] == null) {
+              merged['cancellationPolicy'] = mapData['cancellationPolicy'];
+            }
+            if (mapData['paymentConfig'] is Map &&
+                merged['paymentConfig'] == null) {
+              merged['paymentConfig'] = mapData['paymentConfig'];
+            }
+            if (mapData['googleMapKey'] != null &&
+                merged['googleMapKey'] == null) {
+              merged['googleMapKey'] = mapData['googleMapKey'];
+            }
+            return ChargesModel.fromJson(merged);
           } else if (mapData['local'] != null) {
             return ChargesModel.fromJson(mapData);
           } else if (mapData['charges'] != null && mapData['charges'] is Map) {

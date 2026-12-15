@@ -7,7 +7,11 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../booking/domain/entities/charges_entity.dart';
+import '../../../booking/presentation/bloc/payment/booking_payment_bloc.dart';
+import '../../../booking/presentation/bloc/payment/booking_payment_event.dart';
+import '../../../booking/presentation/bloc/payment/booking_payment_state.dart';
 import '../../domain/entities/valet_event_booking_item.dart';
+import '../../domain/entities/valet_event_booking_response.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
 import '../bloc/home_state.dart';
@@ -41,6 +45,8 @@ class ValetEventBookingCard extends StatefulWidget {
 
 class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
   final _formKey = GlobalKey<FormState>();
+  String _selectedPaymentMethod = 'cash';
+  ValetEventBookingResponse? _pendingValetResponse;
 
   // Text Editing Controllers pre-populated with the exact sample data
   late final TextEditingController _eventNameController;
@@ -167,7 +173,6 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
       final m = picked.month.toString().padLeft(2, '0');
       final d = picked.day.toString().padLeft(2, '0');
       _eventDateController.text = '$y-$m-$d';
-      _formKey.currentState?.validate();
       setState(() {});
     }
   }
@@ -216,7 +221,6 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
       controller.text = '$hourStr:$minuteStr';
 
       _updateHoursFromTimes();
-      _formKey.currentState?.validate();
       setState(() {});
     }
   }
@@ -290,7 +294,25 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     });
   }
 
-  void _submitForm() {
+  double _computeTotalValetPrice() {
+    final int baseCustomerPrice =
+        _calculatedCustomerPrice ??
+        (ChargesCache.instance.charges?.valetParking.customerPrice.round() ??
+            1200);
+    final taxConfig =
+        ChargesCache.instance.charges?.chargesLimits.taxConfig;
+    final bool valetGstEnabled = taxConfig?.valetParkingGstEnabled ?? true;
+    final double valetGstPct = valetGstEnabled
+        ? (taxConfig?.valetParkingGstPercentage ?? 18.0)
+        : 0.0;
+    final double taxAmount =
+        valetGstEnabled ? baseCustomerPrice * (valetGstPct / 100.0) : 0.0;
+    return baseCustomerPrice + taxAmount;
+  }
+
+  ValetEventBookingItem? _validateAndBuildValetBooking({
+    required String paymentMethod,
+  }) {
     // 1. Form validation trigger
     final isFormValid = _formKey.currentState?.validate() ?? false;
 
@@ -335,7 +357,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           duration: Duration(seconds: 3),
         ),
       );
-      return;
+      return null;
     }
 
     // 3. Validate Person (staff count) is a valid positive number
@@ -360,7 +382,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           duration: Duration(seconds: 3),
         ),
       );
-      return;
+      return null;
     }
 
     // 4. Validate and collect Location Coordinates
@@ -414,7 +436,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           duration: Duration(seconds: 3),
         ),
       );
-      return;
+      return null;
     }
 
     // 5. Construct ISO/UTC Event Date payload
@@ -456,7 +478,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
         ? _locationAddressController.text.trim()
         : addressText;
 
-    final booking = ValetEventBookingItem(
+    return ValetEventBookingItem(
       eventName: eventName,
       eventType: eventType,
       eventDate: eventDatePayload,
@@ -469,82 +491,379 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
       locationAddress: locationAddressText,
       address: addressText,
       specialInstructions: _specialInstructionsController.text.trim(),
-      paymentMethod: _paymentMethodController.text.trim().isNotEmpty
-          ? _paymentMethodController.text.trim()
-          : 'online',
+      paymentMethod: paymentMethod,
+    );
+  }
+
+  void _onAddEventBookingPressed() {
+    final previewBooking = _validateAndBuildValetBooking(
+      paymentMethod: _selectedPaymentMethod == 'razorpay' ? 'online' : 'cash',
+    );
+    if (previewBooking == null) return;
+    _showValetPaymentMethodSheet(context);
+  }
+
+  void _showValetPaymentMethodSheet(BuildContext rootContext) {
+    final paymentConfig = ChargesCache.instance.charges?.paymentConfig;
+    final bool isRazorpayEnabled =
+        paymentConfig != null &&
+        paymentConfig.isEnabled &&
+        paymentConfig.provider.toLowerCase() == 'razorpay' &&
+        paymentConfig.keyId.trim().isNotEmpty;
+
+    String tempSelected =
+        (_selectedPaymentMethod == 'razorpay' && isRazorpayEnabled)
+            ? 'razorpay'
+            : 'cash';
+
+    showModalBottomSheet<void>(
+      context: rootContext,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Select Payment Method',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1E1E24),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Choose how you would like to pay for valet',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: Colors.grey.shade600,
+                            size: 22,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _buildPaymentRadioTile(
+                      value: 'cash',
+                      groupValue: tempSelected,
+                      title: 'Cash Payment',
+                      subtitle: 'Pay directly after your event',
+                      icon: Icons.payments_rounded,
+                      iconColor: const Color(0xFF15803D),
+                      onChanged: (val) {
+                        setModalState(() => tempSelected = val);
+                      },
+                    ),
+                    if (isRazorpayEnabled) ...[
+                      const SizedBox(height: 12),
+                      _buildPaymentRadioTile(
+                        value: 'razorpay',
+                        groupValue: tempSelected,
+                        title: 'Razorpay Payment',
+                        subtitle:
+                            'Pay online securely via UPI, Card or NetBanking',
+                        icon: Icons.account_balance_wallet_rounded,
+                        iconColor: const Color(0xFF4338CA),
+                        onChanged: (val) {
+                          setModalState(() => tempSelected = val);
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          setState(() {
+                            _selectedPaymentMethod = tempSelected;
+                            _paymentMethodController.text =
+                                tempSelected == 'razorpay' ? 'online' : 'cash';
+                          });
+                          final booking = _validateAndBuildValetBooking(
+                            paymentMethod:
+                                tempSelected == 'razorpay' ? 'online' : 'cash',
+                          );
+                          if (booking != null) {
+                            rootContext.read<HomeBloc>().add(
+                              SubmitValetEventBooking(booking),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1E1E24),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          tempSelected == 'razorpay'
+                              ? 'Continue to Razorpay'
+                              : 'Confirm Cash Booking',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildPaymentRadioTile({
+    required String value,
+    required String groupValue,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconColor,
+    required ValueChanged<String> onChanged,
+  }) {
+    final bool isSelected = value == groupValue;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onChanged(value),
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? iconColor.withValues(alpha: 0.06)
+                : const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected ? iconColor : const Color(0xFFE2E8F0),
+              width: isSelected ? 1.6 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Radio<String>(
+                value: value,
+                groupValue: groupValue,
+                activeColor: iconColor,
+                onChanged: (v) {
+                  if (v != null) onChanged(v);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _handleValetBookingCompleted(
+    BuildContext context,
+    ValetEventBookingResponse res,
+  ) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '${res.message}! Booking ID: ${res.data.bookingId}',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFF10B981),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 4),
+      ),
     );
 
-    context.read<HomeBloc>().add(SubmitValetEventBooking(booking));
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else if (Navigator.of(context, rootNavigator: true).canPop()) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    context.read<HomeBloc>().add(ResetValetBookingSubmission());
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<HomeBloc, HomeState>(
-      listenWhen: (previous, current) =>
-          previous.valetSubmitSuccess != current.valetSubmitSuccess ||
-          (current.valetErrorMessage != null &&
-              previous.valetErrorMessage != current.valetErrorMessage),
-      listener: (context, state) {
-        if (state.valetSubmitSuccess && state.valetBookingResponse != null) {
-          final res = state.valetBookingResponse!;
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '${res.message}! Booking ID: ${res.data.bookingId}',
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+    return BlocProvider<BookingPaymentBloc>(
+      create: (_) => BookingPaymentBloc(),
+      child: BlocListener<BookingPaymentBloc, BookingPaymentState>(
+        listener: (context, paymentState) {
+          if (paymentState.status == BookingPaymentStatus.success) {
+            final res = _pendingValetResponse;
+            _pendingValetResponse = null;
+            if (res != null) {
+              _handleValetBookingCompleted(context, res);
+            }
+          } else if (paymentState.status == BookingPaymentStatus.failure) {
+            _pendingValetResponse = null;
+            context.read<HomeBloc>().add(ResetValetBookingSubmission());
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  paymentState.errorMessage ??
+                      'Payment failed. Please try again.',
+                ),
+                backgroundColor: Colors.red.shade600,
+                behavior: SnackBarBehavior.floating,
               ),
-              backgroundColor: const Color(0xFF10B981),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              margin: const EdgeInsets.all(16),
-              duration: const Duration(seconds: 4),
-            ),
-          );
-
-          // Close current screen / bottom sheet immediately
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          } else if (Navigator.of(context, rootNavigator: true).canPop()) {
-            Navigator.of(context, rootNavigator: true).pop();
+            );
           }
+        },
+        child: BlocConsumer<HomeBloc, HomeState>(
+          listenWhen: (previous, current) =>
+              previous.valetSubmitSuccess != current.valetSubmitSuccess ||
+              (current.valetErrorMessage != null &&
+                  previous.valetErrorMessage != current.valetErrorMessage),
+          listener: (context, state) {
+            if (state.valetSubmitSuccess && state.valetBookingResponse != null) {
+              final res = state.valetBookingResponse!;
+              final paymentConfig = ChargesCache.instance.charges?.paymentConfig;
+              final double payableAmount = _computeTotalValetPrice();
 
-          // Reset submission state in BLoC
-          context.read<HomeBloc>().add(ResetValetBookingSubmission());
-        } else if (state.valetErrorMessage != null &&
-            state.valetErrorMessage!.isNotEmpty) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Submission notice: ${state.valetErrorMessage}',
-                style: const TextStyle(color: Colors.white),
-              ),
-              backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
-              margin: const EdgeInsets.all(16),
-            ),
-          );
-        }
-      },
-      builder: (context, state) {
+              if (_selectedPaymentMethod == 'razorpay' &&
+                  paymentConfig != null &&
+                  paymentConfig.isEnabled &&
+                  paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                  paymentConfig.keyId.trim().isNotEmpty &&
+                  payableAmount > 0) {
+                _pendingValetResponse = res;
+                context.read<BookingPaymentBloc>().add(
+                  StartRazorpayPaymentEvent(
+                    keyId: paymentConfig.keyId,
+                    amountInInr: payableAmount,
+                    currency: paymentConfig.currency,
+                    bookingId: res.data.bookingId,
+                    description: res.data.bookingId.isNotEmpty
+                        ? 'Valet Booking #${res.data.bookingId}'
+                        : 'Valet Event Booking Payment',
+                  ),
+                );
+                return;
+              }
+
+              _handleValetBookingCompleted(context, res);
+            } else if (state.valetErrorMessage != null &&
+                state.valetErrorMessage!.isNotEmpty) {
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Submission notice: ${state.valetErrorMessage}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  backgroundColor: AppColors.error,
+                  behavior: SnackBarBehavior.floating,
+                  margin: const EdgeInsets.all(16),
+                ),
+              );
+            }
+          },
+          builder: (context, state) {
         return Padding(
           padding: EdgeInsets.symmetric(
             horizontal: widget.isBottomSheet ? 0 : 20,
@@ -936,67 +1255,180 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                   ),
                                 ],
                               ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
+                              child: Builder(
+                                builder: (context) {
+                                  final int baseCustomerPrice =
+                                      _calculatedCustomerPrice ??
+                                      (ChargesCache.instance.charges?.valetParking
+                                              .customerPrice
+                                              .round() ??
+                                          1200);
+                                  final taxConfig = ChargesCache
+                                      .instance
+                                      .charges
+                                      ?.chargesLimits
+                                      .taxConfig;
+                                  final bool valetGstEnabled =
+                                      taxConfig?.valetParkingGstEnabled ?? true;
+                                  final double valetGstPct = valetGstEnabled
+                                      ? (taxConfig?.valetParkingGstPercentage ??
+                                            18.0)
+                                      : 0.0;
+                                  final double taxAmount = valetGstEnabled
+                                      ? baseCustomerPrice *
+                                            (valetGstPct / 100.0)
+                                      : 0.0;
+                                  final double totalValetPrice =
+                                      baseCustomerPrice + taxAmount;
+
+                                  String formatAmt(double v) => v % 1 == 0
+                                      ? v.toInt().toString()
+                                      : v.toStringAsFixed(2);
+                                  final String formattedGstPct =
+                                      valetGstPct % 1 == 0
+                                      ? valetGstPct.toInt().toString()
+                                      : valetGstPct.toStringAsFixed(1);
+
+                                  return Column(
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color: const Color(
-                                            0xFFF59E0B,
-                                          ).withValues(alpha: 0.2),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.payments_rounded,
-                                          size: 18,
-                                          color: Color(0xFFB45309),
-                                        ),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Container(
+                                                padding: const EdgeInsets.all(
+                                                  8,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFFF59E0B,
+                                                  ).withValues(alpha: 0.2),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: const Icon(
+                                                  Icons.payments_rounded,
+                                                  size: 18,
+                                                  color: Color(0xFFB45309),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    'Customer Price',
+                                                    style: AppTypography
+                                                        .labelSmall
+                                                        .copyWith(
+                                                          color: const Color(
+                                                            0xFF78350F,
+                                                          ),
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          fontSize: 12,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    '${_hoursController.text.trim().isNotEmpty ? _hoursController.text.trim() : "6"} hrs • ${_personController.text.trim().isNotEmpty ? _personController.text.trim() : "1"} staff',
+                                                    style: AppTypography
+                                                        .bodySmall
+                                                        .copyWith(
+                                                          color: const Color(
+                                                            0xFF92400E,
+                                                          ),
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w500,
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          Text(
+                                            '₹$baseCustomerPrice',
+                                            style: AppTypography.titleMedium
+                                                .copyWith(
+                                                  color: const Color(
+                                                    0xFF92400E,
+                                                  ),
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 16,
+                                                ),
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(width: 10),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                                      if (valetGstEnabled &&
+                                          valetGstPct > 0) ...[
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Text(
+                                              'Tax ($formattedGstPct%)',
+                                              style: AppTypography.bodySmall
+                                                  .copyWith(
+                                                    color: const Color(
+                                                      0xFF92400E,
+                                                    ),
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                            ),
+                                            Text(
+                                              '₹${formatAmt(taxAmount)}',
+                                              style: AppTypography.bodySmall
+                                                  .copyWith(
+                                                    color: const Color(
+                                                      0xFF92400E,
+                                                    ),
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                      const Divider(
+                                        height: 16,
+                                        color: Color(0xFFFDE68A),
+                                      ),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           Text(
-                                            'Customer Price',
+                                            'Total Price',
                                             style: AppTypography.labelSmall
                                                 .copyWith(
                                                   color: const Color(
                                                     0xFF78350F,
                                                   ),
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 13,
                                                 ),
                                           ),
-                                          const SizedBox(height: 2),
                                           Text(
-                                            '${_hoursController.text.trim().isNotEmpty ? _hoursController.text.trim() : "6"} hrs • ${_personController.text.trim().isNotEmpty ? _personController.text.trim() : "1"} staff',
-                                            style: AppTypography.bodySmall
+                                            '₹${formatAmt(totalValetPrice)}',
+                                            style: AppTypography.titleMedium
                                                 .copyWith(
                                                   color: const Color(
-                                                    0xFF92400E,
+                                                    0xFFB45309,
                                                   ),
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w500,
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 19,
                                                 ),
                                           ),
                                         ],
                                       ),
                                     ],
-                                  ),
-                                  Text(
-                                    '₹${_calculatedCustomerPrice ?? (ChargesCache.instance.charges?.valetParking.customerPrice.round() ?? 1200)}',
-                                    style: AppTypography.titleMedium.copyWith(
-                                      color: const Color(0xFFB45309),
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 19,
-                                    ),
-                                  ),
-                                ],
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -1008,7 +1440,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                             child: ElevatedButton(
                               onPressed: state.isSubmittingValet
                                   ? null
-                                  : _submitForm,
+                                  : _onAddEventBookingPressed,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFFBE74D),
                                 foregroundColor: Colors.black87,
@@ -1106,6 +1538,8 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           ),
         );
       },
+    ),
+    ),
     );
   }
 
@@ -1354,7 +1788,6 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     }
 
     if (mounted) {
-      _formKey.currentState?.validate();
       setState(() {
         _citySuggestions = [];
         _isSearchingCities = false;

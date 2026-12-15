@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../domain/entities/stopover_entity.dart';
 
 abstract class BookingFlowEvent extends Equatable {
   const BookingFlowEvent();
@@ -140,4 +141,44 @@ class ToggleOutstationRoundTripNoteEvent extends BookingFlowEvent {
 
   @override
   List<Object?> get props => [isSelected];
+}
+
+class UpdateStopoversEvent extends BookingFlowEvent {
+  final List<StopoverEntity> stopovers;
+  final String? pickupAddress;
+  final double? pickupLat;
+  final double? pickupLng;
+  final String? dropAddress;
+  final double? dropLat;
+  final double? dropLng;
+
+  const UpdateStopoversEvent({
+    required this.stopovers,
+    this.pickupAddress,
+    this.pickupLat,
+    this.pickupLng,
+    this.dropAddress,
+    this.dropLat,
+    this.dropLng,
+  });
+
+  @override
+  List<Object?> get props => [
+    stopovers,
+    pickupAddress,
+    pickupLat,
+    pickupLng,
+    dropAddress,
+    dropLat,
+    dropLng,
+  ];
+}
+
+class UpdatePaymentMethodEvent extends BookingFlowEvent {
+  final String paymentMethod;
+
+  const UpdatePaymentMethodEvent(this.paymentMethod);
+
+  @override
+  List<Object?> get props => [paymentMethod];
 }

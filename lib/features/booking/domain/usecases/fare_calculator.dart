@@ -26,30 +26,43 @@ class FareCalculator {
       final tripCharge = isRound
           ? charges.outstation.roundTrip
           : charges.outstation.oneWay;
-      final pricePerDay = tripCharge.customerPrice;
+      final int baseDays = tripCharge.day > 0 ? tripCharge.day : 1;
+      final int effectiveHour =
+          pickupHour ?? pickupDateTime?.hour ?? DateTime.now().hour;
+      final bool isMorning = effectiveHour >= 6 && effectiveHour < 18;
+      final double slotCustomerPrice = isMorning
+          ? (tripCharge.morningHours.customerPrice > 0
+                ? tripCharge.morningHours.customerPrice
+                : tripCharge.customerPrice)
+          : (tripCharge.nightHours.customerPrice > 0
+                ? tripCharge.nightHours.customerPrice
+                : tripCharge.customerPrice);
+      final double pricePerDay = slotCustomerPrice / baseDays;
 
       // Minimum 1 day
-      int numDays = days ?? (usageHours != null && usageHours > 0
-          ? (usageHours >= 24 && usageHours % 24 == 0
-              ? usageHours ~/ 24
-              : usageHours)
-          : 1);
+      int numDays =
+          days ??
+          (usageHours != null && usageHours > 0
+              ? (usageHours >= 24 && usageHours % 24 == 0
+                    ? usageHours ~/ 24
+                    : usageHours)
+              : 1);
       if (numDays < 1) numDays = 1;
 
       return pricePerDay * numDays;
     }
 
     // 2. LOCAL FARE CALCULATION
-    final tripCharge =
-        isRound ? charges.local.roundTrip : charges.local.oneWay;
+    final tripCharge = isRound ? charges.local.roundTrip : charges.local.oneWay;
     final morning = tripCharge.morningHours;
     final night = tripCharge.nightHours;
 
     final double morningRate = (morning.hours > 0)
         ? (morning.customerPrice / morning.hours)
         : 0.0;
-    final double nightRate =
-        (night.hours > 0) ? (night.customerPrice / night.hours) : 0.0;
+    final double nightRate = (night.hours > 0)
+        ? (night.customerPrice / night.hours)
+        : 0.0;
 
     final int duration = (usageHours != null && usageHours > 0)
         ? usageHours
@@ -119,15 +132,39 @@ class FareCalculator {
       final tripCharge = isRound
           ? charges.outstation.roundTrip
           : charges.outstation.oneWay;
-      int numDays = days ?? (usageHours != null && usageHours > 0
-          ? (usageHours >= 24 && usageHours % 24 == 0
-              ? usageHours ~/ 24
-              : usageHours)
-          : 1);
+      int numDays =
+          days ??
+          (usageHours != null && usageHours > 0
+              ? (usageHours >= 24 && usageHours % 24 == 0
+                    ? usageHours ~/ 24
+                    : usageHours)
+              : 1);
       if (numDays < 1) numDays = 1;
 
-      final customerFare = tripCharge.customerPrice * numDays;
-      final driverEarnings = tripCharge.driverPrice * numDays;
+      final int baseDays = tripCharge.day > 0 ? tripCharge.day : 1;
+      final int effectiveHour =
+          pickupHour ?? pickupDateTime?.hour ?? DateTime.now().hour;
+      final bool isMorning = effectiveHour >= 6 && effectiveHour < 18;
+      final double slotCustomerPrice = isMorning
+          ? (tripCharge.morningHours.customerPrice > 0
+                ? tripCharge.morningHours.customerPrice
+                : tripCharge.customerPrice)
+          : (tripCharge.nightHours.customerPrice > 0
+                ? tripCharge.nightHours.customerPrice
+                : tripCharge.customerPrice);
+      final double slotDriverPrice = isMorning
+          ? (tripCharge.morningHours.driverPrice > 0
+                ? tripCharge.morningHours.driverPrice
+                : tripCharge.driverPrice)
+          : (tripCharge.nightHours.driverPrice > 0
+                ? tripCharge.nightHours.driverPrice
+                : tripCharge.driverPrice);
+
+      final double pricePerDay = slotCustomerPrice / baseDays;
+      final double driverPerDay = slotDriverPrice / baseDays;
+
+      final customerFare = pricePerDay * numDays;
+      final driverEarnings = driverPerDay * numDays;
 
       return BookingFareResult(
         customerFare: customerFare.roundToDouble(),
@@ -138,8 +175,9 @@ class FareCalculator {
         isLocalRadius: false,
       );
     } else {
-      final tripCharge =
-          isRound ? charges.local.roundTrip : charges.local.oneWay;
+      final tripCharge = isRound
+          ? charges.local.roundTrip
+          : charges.local.oneWay;
       final morning = tripCharge.morningHours;
       final night = tripCharge.nightHours;
 
@@ -153,8 +191,9 @@ class FareCalculator {
       final double nightCustomerRate = (night.hours > 0)
           ? (night.customerPrice / night.hours)
           : 0.0;
-      final double nightDriverRate =
-          (night.hours > 0) ? (night.driverPrice / night.hours) : 0.0;
+      final double nightDriverRate = (night.hours > 0)
+          ? (night.driverPrice / night.hours)
+          : 0.0;
 
       final int duration = (usageHours != null && usageHours > 0)
           ? usageHours
@@ -187,9 +226,11 @@ class FareCalculator {
       final int billedMorningHours = (morningMinutes / 60.0).ceil();
       final int billedNightHours = (nightMinutes / 60.0).ceil();
 
-      final double customerFare = (billedMorningHours * morningCustomerRate) +
+      final double customerFare =
+          (billedMorningHours * morningCustomerRate) +
           (billedNightHours * nightCustomerRate);
-      final double driverEarnings = (billedMorningHours * morningDriverRate) +
+      final double driverEarnings =
+          (billedMorningHours * morningDriverRate) +
           (billedNightHours * nightDriverRate);
 
       return BookingFareResult(

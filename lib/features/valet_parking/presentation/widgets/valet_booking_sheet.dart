@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/valet_parking_location.dart';
@@ -48,7 +49,21 @@ class _ValetBookingSheetState extends State<ValetBookingSheet> {
     final inputBg = isDark ? const Color(0xFF0F141D) : const Color(0xFFF8FAFC);
     final inputBorder = isDark ? const Color(0xFF263347) : const Color(0xFFE2E8F0);
 
-    final totalFare = widget.location.ratePerHour * _selectedHours;
+    final double baseFare = widget.location.ratePerHour * _selectedHours;
+    final taxConfig = ChargesCache.instance.charges?.chargesLimits.taxConfig;
+    final bool valetGstEnabled = taxConfig?.valetParkingGstEnabled ?? true;
+    final double valetGstPct = valetGstEnabled
+        ? (taxConfig?.valetParkingGstPercentage ?? 18.0)
+        : 0.0;
+    final double taxAmount =
+        valetGstEnabled ? baseFare * (valetGstPct / 100.0) : 0.0;
+    final double totalFare = baseFare + taxAmount;
+
+    String formatAmt(double v) =>
+        v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(2);
+    final String formattedGstPct = valetGstPct % 1 == 0
+        ? valetGstPct.toInt().toString()
+        : valetGstPct.toStringAsFixed(1);
 
     return Container(
       padding: EdgeInsets.only(
@@ -252,34 +267,82 @@ class _ValetBookingSheetState extends State<ValetBookingSheet> {
                     color: AppColors.primary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Column(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Estimated Total Fare',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: subTextCol,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Estimated Fare',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: subTextCol,
+                              ),
+                            ),
+                            Text(
+                              '₹${widget.location.ratePerHour.toInt()} x $_selectedHours hrs',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: textCol,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
-                          '₹${widget.location.ratePerHour.toInt()} x $_selectedHours hrs',
-                          style: AppTypography.labelSmall.copyWith(
+                          '₹${formatAmt(baseFare)}',
+                          style: AppTypography.titleMedium.copyWith(
                             color: textCol,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
                     ),
-                    Text(
-                      '₹${totalFare.toInt()}',
-                      style: AppTypography.displayMedium.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 28,
+                    if (valetGstEnabled && valetGstPct > 0) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Tax ($formattedGstPct%)',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: subTextCol,
+                            ),
+                          ),
+                          Text(
+                            '₹${formatAmt(taxAmount)}',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: subTextCol,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
+                    ],
+                    Divider(
+                      height: 18,
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Total Price',
+                          style: AppTypography.titleMedium.copyWith(
+                            color: textCol,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '₹${formatAmt(totalFare)}',
+                          style: AppTypography.displayMedium.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 26,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/cache/charges_cache.dart';
+import '../../../booking/domain/usecases/get_charges_usecase.dart';
 import '../../domain/entities/valet_booking_entity.dart';
 import '../../domain/usecases/get_valet_bookings_usecase.dart';
 import '../../domain/usecases/get_valet_locations_usecase.dart';
@@ -14,6 +16,7 @@ class ValetParkingBloc extends Bloc<ValetParkingEvent, ValetParkingState> {
   final GetActiveValetTicketsUseCase getActiveValetTicketsUseCase;
   final RequestValetBookingUseCase requestValetBookingUseCase;
   final RequestVehicleRetrievalUseCase requestVehicleRetrievalUseCase;
+  final GetChargesUseCase? getChargesUseCase;
 
   ValetParkingBloc({
     required this.getValetBookingsUseCase,
@@ -21,6 +24,7 @@ class ValetParkingBloc extends Bloc<ValetParkingEvent, ValetParkingState> {
     required this.getActiveValetTicketsUseCase,
     required this.requestValetBookingUseCase,
     required this.requestVehicleRetrievalUseCase,
+    this.getChargesUseCase,
   }) : super(const ValetParkingState()) {
     on<LoadValetParkingData>(_onLoadValetParkingData);
     on<FilterValetBookingsByStatus>(_onFilterValetBookingsByStatus);
@@ -48,6 +52,11 @@ class ValetParkingBloc extends Bloc<ValetParkingEvent, ValetParkingState> {
 
     try {
       final effectiveStatus = (statusFilter != 'all' && statusFilter.isNotEmpty) ? statusFilter : null;
+      if (!ChargesCache.instance.hasData && getChargesUseCase != null) {
+        try {
+          await getChargesUseCase!();
+        } catch (_) {}
+      }
       final bookings = await getValetBookingsUseCase(status: effectiveStatus);
       final locations = await getValetLocationsUseCase(query: state.searchQuery);
       final activeTickets = await getActiveValetTicketsUseCase();

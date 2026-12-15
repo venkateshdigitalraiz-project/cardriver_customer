@@ -7,6 +7,10 @@ import '../../features/auth/presentation/pages/customer_dashboard_page.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/booking/domain/entities/booking_request_entity.dart';
+import '../../features/booking/domain/entities/stopover_entity.dart';
+import '../../features/booking/presentation/bloc/stopover/add_stopover_bloc.dart';
+import '../../features/booking/presentation/bloc/stopover/add_stopover_event.dart';
+import '../../features/booking/presentation/pages/add_stopover_screen.dart';
 import '../../features/booking/presentation/pages/booking_confirmed_screen.dart';
 import '../../features/booking/presentation/pages/booking_details_page.dart';
 import '../../features/booking/presentation/pages/booking_wizard_screen.dart';
@@ -51,6 +55,7 @@ class AppRoutes {
   static const String customerDashboard = '/customer-dashboard';
   static const String driverList = '/driver-list';
   static const String bookingWizard = '/booking-wizard';
+  static const String addStopover = '/add-stopover';
   static const String bookingConfirmed = '/booking-confirmed';
   static const String bookingDetails = '/booking-details';
   static const String bookingDetailsWithParam = '/booking-details/:bookingId';
@@ -84,6 +89,7 @@ class AppRouteNames {
   static const String customerDashboard = 'customerDashboard';
   static const String driverList = 'driverList';
   static const String bookingWizard = 'bookingWizard';
+  static const String addStopover = 'addStopover';
   static const String bookingConfirmed = 'bookingConfirmed';
   static const String bookingDetails = 'bookingDetails';
   static const String rateTrip = 'rateTrip';
@@ -165,6 +171,49 @@ class AppRouter {
                 state.uri.queryParameters['tripType'] ??
                 'Local';
             return BookingWizardScreen(initialTripType: initialTripType);
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.addStopover,
+          name: AppRouteNames.addStopover,
+          builder: (context, state) {
+            String? originAddress;
+            double? originLat;
+            double? originLng;
+            String? destinationAddress;
+            double? destinationLat;
+            double? destinationLng;
+            List<StopoverEntity> initialStopovers = const [];
+
+            if (state.extra is Map) {
+              final map = state.extra as Map;
+              originAddress = map['originAddress'] as String?;
+              originLat = (map['originLat'] as num?)?.toDouble();
+              originLng = (map['originLng'] as num?)?.toDouble();
+              destinationAddress = map['destinationAddress'] as String?;
+              destinationLat = (map['destinationLat'] as num?)?.toDouble();
+              destinationLng = (map['destinationLng'] as num?)?.toDouble();
+              final rawStopovers = map['stopovers'];
+              if (rawStopovers is List<StopoverEntity>) {
+                initialStopovers = rawStopovers;
+              }
+            }
+
+            return BlocProvider(
+              create: (_) => AddStopoverBloc()
+                ..add(
+                  InitializeStopoverEvent(
+                    originAddress: originAddress,
+                    originLat: originLat,
+                    originLng: originLng,
+                    destinationAddress: destinationAddress,
+                    destinationLat: destinationLat,
+                    destinationLng: destinationLng,
+                    initialStopovers: initialStopovers,
+                  ),
+                ),
+              child: const AddStopoverScreen(),
+            );
           },
         ),
         GoRoute(

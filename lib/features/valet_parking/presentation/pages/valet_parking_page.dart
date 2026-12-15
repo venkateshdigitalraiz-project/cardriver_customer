@@ -11,6 +11,7 @@ import '../../domain/usecases/get_valet_bookings_usecase.dart';
 import '../../domain/usecases/get_valet_locations_usecase.dart';
 import '../../domain/usecases/request_valet_booking_usecase.dart';
 import '../../domain/usecases/request_vehicle_retrieval_usecase.dart';
+import '../../../booking/domain/usecases/get_charges_usecase.dart';
 import '../bloc/valet_parking_bloc.dart';
 import '../bloc/valet_parking_event.dart';
 import '../bloc/valet_parking_state.dart';
@@ -76,6 +77,11 @@ class ValetParkingPage extends StatelessWidget {
     final resolvedBookingUC = bookingUC;
     final resolvedRetrievalUC = retrievalUC;
 
+    GetChargesUseCase? chargesUC;
+    try {
+      chargesUC = context.read<GetChargesUseCase>();
+    } catch (_) {}
+
     return BlocProvider(
       create: (context) => ValetParkingBloc(
         getValetBookingsUseCase: resolvedBookingsUC,
@@ -83,6 +89,7 @@ class ValetParkingPage extends StatelessWidget {
         getActiveValetTicketsUseCase: resolvedTicketsUC,
         requestValetBookingUseCase: resolvedBookingUC,
         requestVehicleRetrievalUseCase: resolvedRetrievalUC,
+        getChargesUseCase: chargesUC,
       )..add(const LoadValetParkingData()),
       child: const _ValetParkingPageView(),
     );

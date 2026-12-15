@@ -2,6 +2,8 @@ import 'package:cardriver_customer/features/booking/domain/usecases/submit_booki
 import 'package:cardriver_customer/features/booking/domain/usecases/get_charges_usecase.dart';
 import 'package:cardriver_customer/features/booking/domain/usecases/calculate_fare_usecase.dart';
 import '../../../../../core/cache/charges_cache.dart';
+import '../../../data/datasources/stopover_local_datasource.dart';
+import '../../../data/models/stopover_model.dart';
 import 'package:cardriver_customer/features/booking/domain/entities/booking_fare_result.dart';
 import 'package:cardriver_customer/features/booking/domain/entities/booking_request_entity.dart';
 import 'package:cardriver_customer/features/booking/domain/entities/charges_entity.dart';
@@ -36,6 +38,8 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
     on<UpdateReturnVehiclesEvent>(_onUpdateReturnVehicles);
     on<ToggleReturnVehicleEvent>(_onToggleReturnVehicle);
     on<ToggleOutstationRoundTripNoteEvent>(_onToggleOutstationRoundTripNote);
+    on<UpdateStopoversEvent>(_onUpdateStopovers);
+    on<UpdatePaymentMethodEvent>(_onUpdatePaymentMethod);
   }
 
   BookingFareResult _calculateFare({
@@ -59,6 +63,7 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
     ClearLocationEvent event,
     Emitter<BookingFlowState> emit,
   ) {
+    StopoverLocalDataSource().clearStopovers();
     emit(state.copyWith(request: state.request.clearLocations()));
   }
 
@@ -190,6 +195,22 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
       carType: event.carType,
       transmission: event.transmission,
       vehicleCategory: event.vehicleCategory,
+    );
+    emit(state.copyWith(request: updatedRequest));
+  }
+
+  void _onUpdateStopovers(
+    UpdateStopoversEvent event,
+    Emitter<BookingFlowState> emit,
+  ) {
+    final updatedRequest = state.request.copyWith(
+      stopovers: event.stopovers,
+      pickupAddress: event.pickupAddress,
+      pickupLat: event.pickupLat,
+      pickupLng: event.pickupLng,
+      dropAddress: event.dropAddress,
+      dropLat: event.dropLat,
+      dropLng: event.dropLng,
     );
     emit(state.copyWith(request: updatedRequest));
   }
@@ -464,6 +485,10 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
               ],
             },
           },
+        if (request.stopovers.isNotEmpty)
+          "stopovers": request.stopovers
+              .map((stopover) => StopoverModel.fromEntity(stopover).toApiJson())
+              .toList(),
         "vehicleType": request.vehicleCategory.toLowerCase(),
         if (request.driverReturnOption != null &&
             request.driverReturnOption!.isNotEmpty)
@@ -473,6 +498,7 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
       };
 
       final response = await submitBookingUseCase(payload);
+      await StopoverLocalDataSource().clearStopovers();
 
       // Extract booking details if returned to update estimated fare
       double? finalFare = request.estimatedFare;
@@ -589,5 +615,16 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
         );
       } catch (_) {}
     }
+  }
+
+  void _onUpdatePaymentMethod(
+    UpdatePaymentMethodEvent event,
+    Emitter<BookingFlowState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        request: state.request.copyWith(paymentMethod: event.paymentMethod),
+      ),
+    );
   }
 }

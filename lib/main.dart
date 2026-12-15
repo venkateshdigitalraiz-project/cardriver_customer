@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'core/network/api_logger.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -102,7 +101,9 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
 
   void _toggleTheme() {
     setState(() {
-      _themeMode = _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+      _themeMode = _themeMode == ThemeMode.dark
+          ? ThemeMode.light
+          : ThemeMode.dark;
     });
   }
 
@@ -117,64 +118,106 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
       ),
     );
     final authRemoteDataSource = AuthRemoteDataSourceImpl(dio: dio);
-    final authRepository = AuthRepositoryImpl(remoteDataSource: authRemoteDataSource);
+    final authRepository = AuthRepositoryImpl(
+      remoteDataSource: authRemoteDataSource,
+    );
     final loginWithEmailUseCase = LoginWithEmailUseCase(authRepository);
     final loginWithPhoneUseCase = LoginWithPhoneUseCase(authRepository);
     final verifyOtpUseCase = VerifyOtpUseCase(authRepository);
     final registerUseCase = RegisterUseCase(authRepository);
     final getIntroBannersUseCase = GetIntroBannersUseCase(authRepository);
-    
+
     final bookingRemoteDataSource = BookingRemoteDataSourceImpl(dio: dio);
-    final bookingRepository = BookingRepositoryImpl(remoteDataSource: bookingRemoteDataSource);
+    final bookingRepository = BookingRepositoryImpl(
+      remoteDataSource: bookingRemoteDataSource,
+    );
     final submitBookingUseCase = SubmitBookingUseCase(bookingRepository);
-    final getDriverBookingsUseCase = GetDriverBookingsUseCase(bookingRepository);
+    final getDriverBookingsUseCase = GetDriverBookingsUseCase(
+      bookingRepository,
+    );
     final getBookingDetailUseCase = GetBookingDetailUseCase(bookingRepository);
     final getChargesUseCase = GetChargesUseCase(bookingRepository);
     final calculateFareUseCase = CalculateFareUseCase();
 
     final profileRemoteDataSource = ProfileRemoteDataSourceImpl(dio: dio);
-    final profileRepository = ProfileRepositoryImpl(remoteDataSource: profileRemoteDataSource);
+    final profileRepository = ProfileRepositoryImpl(
+      remoteDataSource: profileRemoteDataSource,
+    );
     final getUserProfileUseCase = GetUserProfileUseCase(profileRepository);
-    final updateUserProfileUseCase = UpdateUserProfileUseCase(profileRepository);
+    final updateUserProfileUseCase = UpdateUserProfileUseCase(
+      profileRepository,
+    );
     final openWhatsAppHelplineUseCase = OpenWhatsAppHelplineUseCase();
 
     // Notification dependencies
     final notificationRepository = NotificationRepositoryImpl();
-    final getNotificationsUseCase = GetNotificationsUseCase(notificationRepository);
-    final sendNotificationUseCase = SendNotificationUseCase(notificationRepository);
-    final markNotificationAsReadUseCase = MarkNotificationAsReadUseCase(notificationRepository);
-    final clearAllNotificationsUseCase = ClearAllNotificationsUseCase(notificationRepository);
+    final getNotificationsUseCase = GetNotificationsUseCase(
+      notificationRepository,
+    );
+    final sendNotificationUseCase = SendNotificationUseCase(
+      notificationRepository,
+    );
+    final markNotificationAsReadUseCase = MarkNotificationAsReadUseCase(
+      notificationRepository,
+    );
+    final clearAllNotificationsUseCase = ClearAllNotificationsUseCase(
+      notificationRepository,
+    );
     final getDeviceTokenUseCase = GetDeviceTokenUseCase(notificationRepository);
 
     // Valet Parking dependencies
-    final valetParkingRemoteDataSource = ValetParkingRemoteDataSourceImpl(dio: dio);
-    final valetParkingRepository = ValetParkingRepositoryImpl(remoteDataSource: valetParkingRemoteDataSource);
-    final getValetBookingsUseCase = GetValetBookingsUseCase(valetParkingRepository);
-    final getValetLocationsUseCase = GetValetLocationsUseCase(valetParkingRepository);
-    final getActiveValetTicketsUseCase = GetActiveValetTicketsUseCase(valetParkingRepository);
-    final requestValetBookingUseCase = RequestValetBookingUseCase(valetParkingRepository);
-    final requestVehicleRetrievalUseCase = RequestVehicleRetrievalUseCase(valetParkingRepository);
+    final valetParkingRemoteDataSource = ValetParkingRemoteDataSourceImpl(
+      dio: dio,
+    );
+    final valetParkingRepository = ValetParkingRepositoryImpl(
+      remoteDataSource: valetParkingRemoteDataSource,
+    );
+    final getValetBookingsUseCase = GetValetBookingsUseCase(
+      valetParkingRepository,
+    );
+    final getValetLocationsUseCase = GetValetLocationsUseCase(
+      valetParkingRepository,
+    );
+    final getActiveValetTicketsUseCase = GetActiveValetTicketsUseCase(
+      valetParkingRepository,
+    );
+    final requestValetBookingUseCase = RequestValetBookingUseCase(
+      valetParkingRepository,
+    );
+    final requestVehicleRetrievalUseCase = RequestVehicleRetrievalUseCase(
+      valetParkingRepository,
+    );
 
     // Home dependencies
     final homeRemoteDataSource = HomeRemoteDataSourceImpl(dio: dio);
-    final homeRepository = HomeRepositoryImpl(remoteDataSource: homeRemoteDataSource);
+    final homeRepository = HomeRepositoryImpl(
+      remoteDataSource: homeRemoteDataSource,
+    );
     final getHomeDataUseCase = GetHomeDataUseCase(homeRepository);
 
     // Wallet dependencies
     final walletLocalDataSource = WalletLocalDataSourceImpl();
-    final walletRepository = WalletRepositoryImpl(localDataSource: walletLocalDataSource);
+    final walletRepository = WalletRepositoryImpl(
+      localDataSource: walletLocalDataSource,
+    );
     final getWalletUseCase = GetWalletUseCase(walletRepository);
     final addMoneyUseCase = AddMoneyUseCase(walletRepository);
-    final getWalletTransactionsUseCase = GetWalletTransactionsUseCase(walletRepository);
+    final getWalletTransactionsUseCase = GetWalletTransactionsUseCase(
+      walletRepository,
+    );
 
     // Rating dependencies
     final ratingRemoteDataSource = RatingRemoteDataSourceImpl(dio: dio);
-    final ratingRepository = RatingRepositoryImpl(remoteDataSource: ratingRemoteDataSource);
+    final ratingRepository = RatingRepositoryImpl(
+      remoteDataSource: ratingRemoteDataSource,
+    );
     final submitRatingUseCase = SubmitRatingUseCase(ratingRepository);
 
     // Referral dependencies
     final referralRemoteDataSource = ReferralRemoteDataSourceImpl(dio: dio);
-    final referralRepository = ReferralRepositoryImpl(remoteDataSource: referralRemoteDataSource);
+    final referralRepository = ReferralRepositoryImpl(
+      remoteDataSource: referralRemoteDataSource,
+    );
     final getReferralInfoUseCase = GetReferralInfoUseCase(referralRepository);
 
     return MultiRepositoryProvider(
@@ -217,9 +260,7 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
             )..add(const LoadIntroBannersRequested()),
           ),
           BlocProvider<RegisterBloc>(
-            create: (_) => RegisterBloc(
-              registerUseCase: registerUseCase,
-            ),
+            create: (_) => RegisterBloc(registerUseCase: registerUseCase),
           ),
           BlocProvider<NotificationBloc>(
             create: (_) => NotificationBloc(
