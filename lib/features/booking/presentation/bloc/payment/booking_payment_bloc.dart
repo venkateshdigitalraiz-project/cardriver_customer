@@ -86,8 +86,12 @@ class BookingPaymentBloc
     };
 
     try {
+      debugPrint(
+        '💳 [BookingPaymentBloc] Opening Razorpay: key=${event.keyId.trim()}, amountInPaise=$amountInPaise, currency=${options['currency']}',
+      );
       _razorpay.open(options);
     } catch (e) {
+      debugPrint('❌ [BookingPaymentBloc] Razorpay open error: $e');
       emit(
         state.copyWith(
           status: BookingPaymentStatus.failure,

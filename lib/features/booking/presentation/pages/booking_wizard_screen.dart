@@ -189,21 +189,36 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       ?.paymentConfig;
               final double payableAmount = _computePayableAmount(state);
 
-              if (isRazorpaySelected &&
-                  paymentConfig != null &&
-                  paymentConfig.isEnabled &&
-                  paymentConfig.provider.toLowerCase() == 'razorpay' &&
-                  paymentConfig.keyId.trim().isNotEmpty &&
-                  payableAmount > 0) {
-                context.read<BookingPaymentBloc>().add(
-                  StartRazorpayPaymentEvent(
-                    keyId: paymentConfig.keyId,
-                    amountInInr: payableAmount,
-                    currency: paymentConfig.currency,
-                    bookingId: bookingId ?? '',
-                    description: bookingId != null && bookingId.isNotEmpty
-                        ? 'Booking #$bookingId'
-                        : 'Driver Booking Payment',
+              if (isRazorpaySelected && payableAmount > 0) {
+                if (paymentConfig != null &&
+                    paymentConfig.isEnabled &&
+                    paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                    paymentConfig.keyId.trim().isNotEmpty) {
+                  context.read<BookingPaymentBloc>().add(
+                    StartRazorpayPaymentEvent(
+                      keyId: paymentConfig.keyId,
+                      amountInInr: payableAmount,
+                      currency: paymentConfig.currency,
+                      bookingId: bookingId ?? '',
+                      description: bookingId != null && bookingId.isNotEmpty
+                          ? 'Booking #$bookingId'
+                          : 'Driver Booking Payment',
+                    ),
+                  );
+                  return;
+                }
+                if (_isSubmitting) {
+                  setState(() {
+                    _isSubmitting = false;
+                  });
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text(
+                      'Razorpay is not configured on this server (/api/common/charges).',
+                    ),
+                    backgroundColor: Colors.red.shade600,
+                    behavior: SnackBarBehavior.floating,
                   ),
                 );
                 return;
@@ -790,14 +805,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   }
 
   void _showPaymentMethodSheet(BuildContext context, BookingFlowState state) {
-    final paymentConfig =
-        (state.charges ?? ChargesCache.instance.charges)?.paymentConfig;
-    final bool isRazorpayEnabled =
-        paymentConfig != null &&
-        paymentConfig.isEnabled &&
-        paymentConfig.provider.toLowerCase() == 'razorpay' &&
-        paymentConfig.keyId.trim().isNotEmpty;
     final bookingBloc = context.read<BookingFlowBloc>();
+    if ((state.charges ?? ChargesCache.instance.charges) == null) {
+      bookingBloc.add(const FetchChargesEvent());
+    }
     final selectedMethod = state.request.paymentMethod;
 
     showModalBottomSheet<void>(
@@ -876,22 +887,18 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     Navigator.of(sheetContext).pop();
                   },
                 ),
-                if (isRazorpayEnabled) ...[
-                  const SizedBox(height: 12),
-                  _buildPaymentOptionTile(
-                    title: 'Razorpay',
-                    subtitle: 'Pay online securely via UPI, Card or NetBanking',
-                    icon: Icons.account_balance_wallet_rounded,
-                    iconColor: const Color(0xFF4338CA),
-                    isSelected: selectedMethod == 'razorpay',
-                    onTap: () {
-                      bookingBloc.add(
-                        const UpdatePaymentMethodEvent('razorpay'),
-                      );
-                      Navigator.of(sheetContext).pop();
-                    },
-                  ),
-                ],
+                const SizedBox(height: 12),
+                _buildPaymentOptionTile(
+                  title: 'Razorpay',
+                  subtitle: 'Pay online securely via UPI, Card or NetBanking',
+                  icon: Icons.account_balance_wallet_rounded,
+                  iconColor: const Color(0xFF4338CA),
+                  isSelected: selectedMethod == 'razorpay',
+                  onTap: () {
+                    bookingBloc.add(const UpdatePaymentMethodEvent('razorpay'));
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
               ],
             ),
           ),

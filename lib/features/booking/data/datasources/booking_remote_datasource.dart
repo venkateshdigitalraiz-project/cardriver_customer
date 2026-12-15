@@ -92,7 +92,15 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
                   merged['googleMapKey'] == null) {
                 merged['googleMapKey'] = mapData['googleMapKey'];
               }
-              return ChargesModel.fromJson(merged);
+              final chargesModel = ChargesModel.fromJson(merged);
+              debugPrint(
+                '🔑 [Charges] paymentConfig -> provider=${chargesModel.paymentConfig?.provider}, '
+                'mode=${chargesModel.paymentConfig?.mode}, '
+                'isEnabled=${chargesModel.paymentConfig?.isEnabled}, '
+                'keyId=${chargesModel.paymentConfig?.keyId}, '
+                'currency=${chargesModel.paymentConfig?.currency}',
+              );
+              return chargesModel;
             }
           } else if (rawList is Map) {
             final merged = Map<String, dynamic>.from(rawList);

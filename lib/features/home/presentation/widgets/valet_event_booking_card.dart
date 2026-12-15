@@ -7,6 +7,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../booking/domain/entities/charges_entity.dart';
+import '../../../booking/domain/usecases/get_charges_usecase.dart';
 import '../../../booking/presentation/bloc/payment/booking_payment_bloc.dart';
 import '../../../booking/presentation/bloc/payment/booking_payment_event.dart';
 import '../../../booking/presentation/bloc/payment/booking_payment_state.dart';
@@ -88,6 +89,20 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     _paymentMethodController = TextEditingController();
 
     _personController.addListener(_updateCustomerPrice);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (ChargesCache.instance.charges == null) {
+        try {
+          await context.read<GetChargesUseCase>()();
+          if (mounted) setState(() {});
+        } catch (e) {
+          debugPrint(
+            '⚠️ [ValetEventBookingCard] Failed to preload charges: $e',
+          );
+        }
+      }
+    });
   }
 
   void _clearAllFields() {
@@ -299,14 +314,14 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
         _calculatedCustomerPrice ??
         (ChargesCache.instance.charges?.valetParking.customerPrice.round() ??
             1200);
-    final taxConfig =
-        ChargesCache.instance.charges?.chargesLimits.taxConfig;
+    final taxConfig = ChargesCache.instance.charges?.chargesLimits.taxConfig;
     final bool valetGstEnabled = taxConfig?.valetParkingGstEnabled ?? true;
     final double valetGstPct = valetGstEnabled
         ? (taxConfig?.valetParkingGstPercentage ?? 18.0)
         : 0.0;
-    final double taxAmount =
-        valetGstEnabled ? baseCustomerPrice * (valetGstPct / 100.0) : 0.0;
+    final double taxAmount = valetGstEnabled
+        ? baseCustomerPrice * (valetGstPct / 100.0)
+        : 0.0;
     return baseCustomerPrice + taxAmount;
   }
 
@@ -504,17 +519,9 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
   }
 
   void _showValetPaymentMethodSheet(BuildContext rootContext) {
-    final paymentConfig = ChargesCache.instance.charges?.paymentConfig;
-    final bool isRazorpayEnabled =
-        paymentConfig != null &&
-        paymentConfig.isEnabled &&
-        paymentConfig.provider.toLowerCase() == 'razorpay' &&
-        paymentConfig.keyId.trim().isNotEmpty;
-
-    String tempSelected =
-        (_selectedPaymentMethod == 'razorpay' && isRazorpayEnabled)
-            ? 'razorpay'
-            : 'cash';
+    String tempSelected = _selectedPaymentMethod == 'razorpay'
+        ? 'razorpay'
+        : 'cash';
 
     showModalBottomSheet<void>(
       context: rootContext,
@@ -596,21 +603,19 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                         setModalState(() => tempSelected = val);
                       },
                     ),
-                    if (isRazorpayEnabled) ...[
-                      const SizedBox(height: 12),
-                      _buildPaymentRadioTile(
-                        value: 'razorpay',
-                        groupValue: tempSelected,
-                        title: 'Razorpay Payment',
-                        subtitle:
-                            'Pay online securely via UPI, Card or NetBanking',
-                        icon: Icons.account_balance_wallet_rounded,
-                        iconColor: const Color(0xFF4338CA),
-                        onChanged: (val) {
-                          setModalState(() => tempSelected = val);
-                        },
-                      ),
-                    ],
+                    const SizedBox(height: 12),
+                    _buildPaymentRadioTile(
+                      value: 'razorpay',
+                      groupValue: tempSelected,
+                      title: 'Razorpay Payment',
+                      subtitle:
+                          'Pay online securely via UPI, Card or NetBanking',
+                      icon: Icons.account_balance_wallet_rounded,
+                      iconColor: const Color(0xFF4338CA),
+                      onChanged: (val) {
+                        setModalState(() => tempSelected = val);
+                      },
+                    ),
                     const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
@@ -624,8 +629,9 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                 tempSelected == 'razorpay' ? 'online' : 'cash';
                           });
                           final booking = _validateAndBuildValetBooking(
-                            paymentMethod:
-                                tempSelected == 'razorpay' ? 'online' : 'cash',
+                            paymentMethod: tempSelected == 'razorpay'
+                                ? 'online'
+                                : 'cash',
                           );
                           if (booking != null) {
                             rootContext.read<HomeBloc>().add(
@@ -741,6 +747,46 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     );
   }
 
+  void _showPaymentNoticeDialog(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.error_outline_rounded, color: Colors.red.shade600),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(fontSize: 13.5, color: Colors.black87),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _handleValetBookingCompleted(
     BuildContext context,
     ValetEventBookingResponse res,
@@ -769,9 +815,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
         ),
         backgroundColor: const Color(0xFF10B981),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 4),
       ),
@@ -801,16 +845,12 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _pendingValetResponse = null;
             context.read<HomeBloc>().add(ResetValetBookingSubmission());
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
+            _showPaymentNoticeDialog(
+              context,
+              title: 'Payment Failed',
+              message:
                   paymentState.errorMessage ??
-                      'Payment failed. Please try again.',
-                ),
-                backgroundColor: Colors.red.shade600,
-                behavior: SnackBarBehavior.floating,
-              ),
+                  'Payment failed. Please try again.',
             );
           }
         },
@@ -819,29 +859,57 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               previous.valetSubmitSuccess != current.valetSubmitSuccess ||
               (current.valetErrorMessage != null &&
                   previous.valetErrorMessage != current.valetErrorMessage),
-          listener: (context, state) {
-            if (state.valetSubmitSuccess && state.valetBookingResponse != null) {
+          listener: (context, state) async {
+            if (state.valetSubmitSuccess &&
+                state.valetBookingResponse != null) {
               final res = state.valetBookingResponse!;
-              final paymentConfig = ChargesCache.instance.charges?.paymentConfig;
+              if (ChargesCache.instance.charges == null) {
+                try {
+                  await context.read<GetChargesUseCase>()();
+                } catch (e) {
+                  debugPrint(
+                    '⚠️ [ValetEventBookingCard] Failed to fetch charges: $e',
+                  );
+                }
+              }
+              if (!context.mounted) return;
+              final paymentConfig =
+                  ChargesCache.instance.charges?.paymentConfig;
               final double payableAmount = _computeTotalValetPrice();
 
-              if (_selectedPaymentMethod == 'razorpay' &&
-                  paymentConfig != null &&
-                  paymentConfig.isEnabled &&
-                  paymentConfig.provider.toLowerCase() == 'razorpay' &&
-                  paymentConfig.keyId.trim().isNotEmpty &&
-                  payableAmount > 0) {
-                _pendingValetResponse = res;
-                context.read<BookingPaymentBloc>().add(
-                  StartRazorpayPaymentEvent(
-                    keyId: paymentConfig.keyId,
-                    amountInInr: payableAmount,
-                    currency: paymentConfig.currency,
-                    bookingId: res.data.bookingId,
-                    description: res.data.bookingId.isNotEmpty
-                        ? 'Valet Booking #${res.data.bookingId}'
-                        : 'Valet Event Booking Payment',
-                  ),
+              debugPrint(
+                '💳 [ValetRazorpay] method=$_selectedPaymentMethod, '
+                'amount=$payableAmount, '
+                'enabled=${paymentConfig?.isEnabled}, '
+                'provider=${paymentConfig?.provider}, '
+                'keyId=${paymentConfig?.keyId}',
+              );
+
+              if (_selectedPaymentMethod == 'razorpay' && payableAmount > 0) {
+                if (paymentConfig != null &&
+                    paymentConfig.isEnabled &&
+                    paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                    paymentConfig.keyId.trim().isNotEmpty) {
+                  _pendingValetResponse = res;
+                  context.read<BookingPaymentBloc>().add(
+                    StartRazorpayPaymentEvent(
+                      keyId: paymentConfig.keyId,
+                      amountInInr: payableAmount,
+                      currency: paymentConfig.currency,
+                      bookingId: res.data.bookingId,
+                      description: res.data.bookingId.isNotEmpty
+                          ? 'Valet Booking #${res.data.bookingId}'
+                          : 'Valet Event Booking Payment',
+                    ),
+                  );
+                  return;
+                }
+                context.read<HomeBloc>().add(ResetValetBookingSubmission());
+                _showPaymentNoticeDialog(
+                  context,
+                  title: 'Razorpay Unavailable',
+                  message:
+                      'Razorpay is not configured on this server (/api/common/charges).',
                 );
                 return;
               }
@@ -864,682 +932,707 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             }
           },
           builder: (context, state) {
-        return Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.isBottomSheet ? 0 : 20,
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: const Color(0xFFFFB800).withValues(alpha: 0.35),
-                width: 1.5,
+            return Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isBottomSheet ? 0 : 20,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-                BoxShadow(
-                  color: const Color(0xFFFFB800).withValues(alpha: 0.06),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header Bar with Luxury Gradient Accent
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            const Color(0xFFFBE74D).withValues(alpha: 0.22),
-                            const Color(0xFFFFB800).withValues(alpha: 0.12),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border(
-                          bottom: BorderSide(
-                            color: Colors.grey.withValues(alpha: 0.12),
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFBE74D),
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.local_parking_rounded,
-                              color: Colors.black87,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Valet Event Booking',
-                                  style: AppTypography.titleMedium.copyWith(
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.black87,
-                                    letterSpacing: -0.2,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          if (widget.isBottomSheet) ...[
-                            const SizedBox(width: 6),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                color: Colors.black54,
-                                size: 20,
-                              ),
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                              onPressed: () => Navigator.pop(context),
-                            ),
-                          ],
-                        ],
-                      ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: const Color(0xFFFFB800).withValues(alpha: 0.35),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
                     ),
-
-                    // Card Form Fields Container
-                    Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 1. Event Name
-                          _buildLabeledTextField(
-                            label: 'Event Name',
-                            controller: _eventNameController,
-                            icon: Icons.celebration_rounded,
-                            hintText: 'Enter event name',
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Please enter event name';
-                              }
-                              return null;
-                            },
+                    BoxShadow(
+                      color: const Color(0xFFFFB800).withValues(alpha: 0.06),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header Bar with Luxury Gradient Accent
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 16,
                           ),
-                          const SizedBox(height: 14),
-
-                          // 2. Event Type & Payment Method Row
-                          Row(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                const Color(0xFFFBE74D).withValues(alpha: 0.22),
+                                const Color(0xFFFFB800).withValues(alpha: 0.12),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            border: Border(
+                              bottom: BorderSide(
+                                color: Colors.grey.withValues(alpha: 0.12),
+                              ),
+                            ),
+                          ),
+                          child: Row(
                             children: [
-                              Expanded(
-                                child: _buildLabeledTextField(
-                                  label: 'Event Type',
-                                  controller: _eventTypeController,
-                                  icon: Icons.category_rounded,
-                                  hintText: 'e.g. wedding, corporate',
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) {
-                                      return 'Please enter event type';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              // Expanded(
-                              //   child: _buildLabeledTextField(
-                              //     label: 'Payment Method',
-                              //     controller: _paymentMethodController,
-                              //     icon: Icons.payment_rounded,
-                              //     hintText: 'e.g. online, cash',
-                              //     isOptional: true,
-                              //   ),
-                              // ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-
-                          // 3. Event Date (Calendar Date Picker)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildLabeledTextField(
-                                  label: 'Event Date',
-                                  controller: _eventDateController,
-                                  icon: Icons.calendar_month_rounded,
-                                  hintText: 'Tap to select date (YYYY-MM-DD)',
-                                  readOnly: true,
-                                  onTap: _pickEventDate,
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) {
-                                      return 'Please select event date';
-                                    }
-                                    return null;
-                                  },
-                                  suffixIcon:
-                                      _eventDateController.text.isNotEmpty
-                                      ? IconButton(
-                                          icon: const Icon(
-                                            Icons.clear_rounded,
-                                            size: 16,
-                                            color: Colors.black45,
-                                          ),
-                                          onPressed: () {
-                                            _eventDateController.clear();
-                                            setState(() {});
-                                          },
-                                        )
-                                      : IconButton(
-                                          icon: const Icon(
-                                            Icons.calendar_today_rounded,
-                                            size: 18,
-                                            color: Color(0xFFD97706),
-                                          ),
-                                          onPressed: _pickEventDate,
-                                        ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _buildLabeledTextField(
-                                  label: 'Person (Staff count)',
-                                  controller: _personController,
-                                  icon: Icons.people_alt_rounded,
-                                  hintText: '4',
-                                  keyboardType: TextInputType.number,
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) {
-                                      return 'Please enter staff count';
-                                    }
-                                    final count = int.tryParse(val.trim());
-                                    if (count == null || count <= 0) {
-                                      return 'Enter valid count (> 0)';
-                                    }
-                                    return null;
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 14),
-
-                          // 4. Start Time & End Time Row (Time Pickers)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildLabeledTextField(
-                                  label: 'Start Time',
-                                  controller: _startTimeController,
-                                  icon: Icons.schedule_rounded,
-                                  hintText: 'HH:mm (e.g. 18:00)',
-                                  readOnly: true,
-                                  onTap: () => _pickTime(isStartTime: true),
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) {
-                                      return 'Please select start time';
-                                    }
-                                    return null;
-                                  },
-                                  suffixIcon:
-                                      _startTimeController.text.isNotEmpty
-                                      ? IconButton(
-                                          icon: const Icon(
-                                            Icons.clear_rounded,
-                                            size: 16,
-                                            color: Colors.black45,
-                                          ),
-                                          onPressed: () {
-                                            _startTimeController.clear();
-                                            _updateHoursFromTimes();
-                                            setState(() {});
-                                          },
-                                        )
-                                      : IconButton(
-                                          icon: const Icon(
-                                            Icons.access_time_rounded,
-                                            size: 18,
-                                            color: Color(0xFFD97706),
-                                          ),
-                                          onPressed: () =>
-                                              _pickTime(isStartTime: true),
-                                        ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _buildLabeledTextField(
-                                  label: 'End Time',
-                                  controller: _endTimeController,
-                                  icon: Icons.timelapse_rounded,
-                                  hintText: 'HH:mm (e.g. 23:00)',
-                                  readOnly: true,
-                                  onTap: () => _pickTime(isStartTime: false),
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) {
-                                      return 'Please select end time';
-                                    }
-                                    return null;
-                                  },
-                                  suffixIcon: _endTimeController.text.isNotEmpty
-                                      ? IconButton(
-                                          icon: const Icon(
-                                            Icons.clear_rounded,
-                                            size: 16,
-                                            color: Colors.black45,
-                                          ),
-                                          onPressed: () {
-                                            _endTimeController.clear();
-                                            _updateHoursFromTimes();
-                                            setState(() {});
-                                          },
-                                        )
-                                      : IconButton(
-                                          icon: const Icon(
-                                            Icons.access_time_rounded,
-                                            size: 18,
-                                            color: Color(0xFFD97706),
-                                          ),
-                                          onPressed: () =>
-                                              _pickTime(isStartTime: false),
-                                        ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 14),
-
-                          // 6. Venue Name
-                          _buildLabeledTextField(
-                            label: 'Venue Name',
-                            controller: _venueNameController,
-                            icon: Icons.apartment_rounded,
-                            hintText: 'Venue or Hotel Name',
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Please enter venue name';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 14),
-
-                          // 7. Location Coordinates via PublishLocationField
-                          _buildLocationCoordinatesField(),
-                          const SizedBox(height: 14),
-
-                          // 9. Address
-                          _buildLabeledTextField(
-                            label: 'Address',
-                            controller: _addressController,
-                            icon: Icons.pin_drop_rounded,
-                            hintText: 'Full booking address',
-                            maxLines: 2,
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Please enter address';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 14),
-
-                          // 10. Special Instructions
-                          _buildLabeledTextField(
-                            label: 'Special Instructions',
-                            controller: _specialInstructionsController,
-                            icon: Icons.receipt_long_rounded,
-                            hintText: 'Special instructions for valet staff',
-                            maxLines: 2,
-                            isOptional: true,
-                          ),
-                          const SizedBox(height: 20),
-
-                          if (_startTimeController.text.trim().isNotEmpty &&
-                              _endTimeController.text.trim().isNotEmpty) ...[
-                            Container(
-                              margin: const EdgeInsets.only(bottom: 16),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFFFBEB),
-                                    Color(0xFFFEF3C7),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFBE74D),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
                                   ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
                                 ),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: const Color(0xFFFDE68A),
-                                  width: 1.2,
+                                child: const Icon(
+                                  Icons.local_parking_rounded,
+                                  color: Colors.black87,
+                                  size: 20,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(
-                                      0xFFD97706,
-                                    ).withValues(alpha: 0.08),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Valet Event Booking',
+                                      style: AppTypography.titleMedium.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.black87,
+                                        letterSpacing: -0.2,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              if (widget.isBottomSheet) ...[
+                                const SizedBox(width: 6),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    color: Colors.black54,
+                                    size: 20,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  onPressed: () => Navigator.pop(context),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+
+                        // Card Form Fields Container
+                        Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // 1. Event Name
+                              _buildLabeledTextField(
+                                label: 'Event Name',
+                                controller: _eventNameController,
+                                icon: Icons.celebration_rounded,
+                                hintText: 'Enter event name',
+                                validator: (val) {
+                                  if (val == null || val.trim().isEmpty) {
+                                    return 'Please enter event name';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 2. Event Type & Payment Method Row
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildLabeledTextField(
+                                      label: 'Event Type',
+                                      controller: _eventTypeController,
+                                      icon: Icons.category_rounded,
+                                      hintText: 'e.g. wedding, corporate',
+                                      validator: (val) {
+                                        if (val == null || val.trim().isEmpty) {
+                                          return 'Please enter event type';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  // Expanded(
+                                  //   child: _buildLabeledTextField(
+                                  //     label: 'Payment Method',
+                                  //     controller: _paymentMethodController,
+                                  //     icon: Icons.payment_rounded,
+                                  //     hintText: 'e.g. online, cash',
+                                  //     isOptional: true,
+                                  //   ),
+                                  // ),
+                                ],
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 3. Event Date (Calendar Date Picker)
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildLabeledTextField(
+                                      label: 'Event Date',
+                                      controller: _eventDateController,
+                                      icon: Icons.calendar_month_rounded,
+                                      hintText:
+                                          'Tap to select date (YYYY-MM-DD)',
+                                      readOnly: true,
+                                      onTap: _pickEventDate,
+                                      validator: (val) {
+                                        if (val == null || val.trim().isEmpty) {
+                                          return 'Please select event date';
+                                        }
+                                        return null;
+                                      },
+                                      suffixIcon:
+                                          _eventDateController.text.isNotEmpty
+                                          ? IconButton(
+                                              icon: const Icon(
+                                                Icons.clear_rounded,
+                                                size: 16,
+                                                color: Colors.black45,
+                                              ),
+                                              onPressed: () {
+                                                _eventDateController.clear();
+                                                setState(() {});
+                                              },
+                                            )
+                                          : IconButton(
+                                              icon: const Icon(
+                                                Icons.calendar_today_rounded,
+                                                size: 18,
+                                                color: Color(0xFFD97706),
+                                              ),
+                                              onPressed: _pickEventDate,
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _buildLabeledTextField(
+                                      label: 'Person (Staff count)',
+                                      controller: _personController,
+                                      icon: Icons.people_alt_rounded,
+                                      hintText: '4',
+                                      keyboardType: TextInputType.number,
+                                      validator: (val) {
+                                        if (val == null || val.trim().isEmpty) {
+                                          return 'Please enter staff count';
+                                        }
+                                        final count = int.tryParse(val.trim());
+                                        if (count == null || count <= 0) {
+                                          return 'Enter valid count (> 0)';
+                                        }
+                                        return null;
+                                      },
+                                    ),
                                   ),
                                 ],
                               ),
-                              child: Builder(
-                                builder: (context) {
-                                  final int baseCustomerPrice =
-                                      _calculatedCustomerPrice ??
-                                      (ChargesCache.instance.charges?.valetParking
-                                              .customerPrice
-                                              .round() ??
-                                          1200);
-                                  final taxConfig = ChargesCache
-                                      .instance
-                                      .charges
-                                      ?.chargesLimits
-                                      .taxConfig;
-                                  final bool valetGstEnabled =
-                                      taxConfig?.valetParkingGstEnabled ?? true;
-                                  final double valetGstPct = valetGstEnabled
-                                      ? (taxConfig?.valetParkingGstPercentage ??
-                                            18.0)
-                                      : 0.0;
-                                  final double taxAmount = valetGstEnabled
-                                      ? baseCustomerPrice *
-                                            (valetGstPct / 100.0)
-                                      : 0.0;
-                                  final double totalValetPrice =
-                                      baseCustomerPrice + taxAmount;
 
-                                  String formatAmt(double v) => v % 1 == 0
-                                      ? v.toInt().toString()
-                                      : v.toStringAsFixed(2);
-                                  final String formattedGstPct =
-                                      valetGstPct % 1 == 0
-                                      ? valetGstPct.toInt().toString()
-                                      : valetGstPct.toStringAsFixed(1);
+                              const SizedBox(height: 14),
 
-                                  return Column(
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
+                              // 4. Start Time & End Time Row (Time Pickers)
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildLabeledTextField(
+                                      label: 'Start Time',
+                                      controller: _startTimeController,
+                                      icon: Icons.schedule_rounded,
+                                      hintText: 'HH:mm (e.g. 18:00)',
+                                      readOnly: true,
+                                      onTap: () => _pickTime(isStartTime: true),
+                                      validator: (val) {
+                                        if (val == null || val.trim().isEmpty) {
+                                          return 'Please select start time';
+                                        }
+                                        return null;
+                                      },
+                                      suffixIcon:
+                                          _startTimeController.text.isNotEmpty
+                                          ? IconButton(
+                                              icon: const Icon(
+                                                Icons.clear_rounded,
+                                                size: 16,
+                                                color: Colors.black45,
+                                              ),
+                                              onPressed: () {
+                                                _startTimeController.clear();
+                                                _updateHoursFromTimes();
+                                                setState(() {});
+                                              },
+                                            )
+                                          : IconButton(
+                                              icon: const Icon(
+                                                Icons.access_time_rounded,
+                                                size: 18,
+                                                color: Color(0xFFD97706),
+                                              ),
+                                              onPressed: () =>
+                                                  _pickTime(isStartTime: true),
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _buildLabeledTextField(
+                                      label: 'End Time',
+                                      controller: _endTimeController,
+                                      icon: Icons.timelapse_rounded,
+                                      hintText: 'HH:mm (e.g. 23:00)',
+                                      readOnly: true,
+                                      onTap: () =>
+                                          _pickTime(isStartTime: false),
+                                      validator: (val) {
+                                        if (val == null || val.trim().isEmpty) {
+                                          return 'Please select end time';
+                                        }
+                                        return null;
+                                      },
+                                      suffixIcon:
+                                          _endTimeController.text.isNotEmpty
+                                          ? IconButton(
+                                              icon: const Icon(
+                                                Icons.clear_rounded,
+                                                size: 16,
+                                                color: Colors.black45,
+                                              ),
+                                              onPressed: () {
+                                                _endTimeController.clear();
+                                                _updateHoursFromTimes();
+                                                setState(() {});
+                                              },
+                                            )
+                                          : IconButton(
+                                              icon: const Icon(
+                                                Icons.access_time_rounded,
+                                                size: 18,
+                                                color: Color(0xFFD97706),
+                                              ),
+                                              onPressed: () =>
+                                                  _pickTime(isStartTime: false),
+                                            ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 14),
+
+                              // 6. Venue Name
+                              _buildLabeledTextField(
+                                label: 'Venue Name',
+                                controller: _venueNameController,
+                                icon: Icons.apartment_rounded,
+                                hintText: 'Venue or Hotel Name',
+                                validator: (val) {
+                                  if (val == null || val.trim().isEmpty) {
+                                    return 'Please enter venue name';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 7. Location Coordinates via PublishLocationField
+                              _buildLocationCoordinatesField(),
+                              const SizedBox(height: 14),
+
+                              // 9. Address
+                              _buildLabeledTextField(
+                                label: 'Address',
+                                controller: _addressController,
+                                icon: Icons.pin_drop_rounded,
+                                hintText: 'Full booking address',
+                                maxLines: 2,
+                                validator: (val) {
+                                  if (val == null || val.trim().isEmpty) {
+                                    return 'Please enter address';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 10. Special Instructions
+                              _buildLabeledTextField(
+                                label: 'Special Instructions',
+                                controller: _specialInstructionsController,
+                                icon: Icons.receipt_long_rounded,
+                                hintText:
+                                    'Special instructions for valet staff',
+                                maxLines: 2,
+                                isOptional: true,
+                              ),
+                              const SizedBox(height: 20),
+
+                              if (_startTimeController.text.trim().isNotEmpty &&
+                                  _endTimeController.text
+                                      .trim()
+                                      .isNotEmpty) ...[
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 16),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFFFBEB),
+                                        Color(0xFFFEF3C7),
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0xFFFDE68A),
+                                      width: 1.2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(
+                                          0xFFD97706,
+                                        ).withValues(alpha: 0.08),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Builder(
+                                    builder: (context) {
+                                      final int baseCustomerPrice =
+                                          _calculatedCustomerPrice ??
+                                          (ChargesCache
+                                                  .instance
+                                                  .charges
+                                                  ?.valetParking
+                                                  .customerPrice
+                                                  .round() ??
+                                              1200);
+                                      final taxConfig = ChargesCache
+                                          .instance
+                                          .charges
+                                          ?.chargesLimits
+                                          .taxConfig;
+                                      final bool valetGstEnabled =
+                                          taxConfig?.valetParkingGstEnabled ??
+                                          true;
+                                      final double valetGstPct = valetGstEnabled
+                                          ? (taxConfig
+                                                    ?.valetParkingGstPercentage ??
+                                                18.0)
+                                          : 0.0;
+                                      final double taxAmount = valetGstEnabled
+                                          ? baseCustomerPrice *
+                                                (valetGstPct / 100.0)
+                                          : 0.0;
+                                      final double totalValetPrice =
+                                          baseCustomerPrice + taxAmount;
+
+                                      String formatAmt(double v) => v % 1 == 0
+                                          ? v.toInt().toString()
+                                          : v.toStringAsFixed(2);
+                                      final String formattedGstPct =
+                                          valetGstPct % 1 == 0
+                                          ? valetGstPct.toInt().toString()
+                                          : valetGstPct.toStringAsFixed(1);
+
+                                      return Column(
                                         children: [
                                           Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Container(
-                                                padding: const EdgeInsets.all(
-                                                  8,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  color: const Color(
-                                                    0xFFF59E0B,
-                                                  ).withValues(alpha: 0.2),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                child: const Icon(
-                                                  Icons.payments_rounded,
-                                                  size: 18,
-                                                  color: Color(0xFFB45309),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                              Row(
                                                 children: [
-                                                  Text(
-                                                    'Customer Price',
-                                                    style: AppTypography
-                                                        .labelSmall
-                                                        .copyWith(
-                                                          color: const Color(
-                                                            0xFF78350F,
-                                                          ),
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          fontSize: 12,
-                                                        ),
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.all(8),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                        0xFFF59E0B,
+                                                      ).withValues(alpha: 0.2),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: const Icon(
+                                                      Icons.payments_rounded,
+                                                      size: 18,
+                                                      color: Color(0xFFB45309),
+                                                    ),
                                                   ),
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    '${_hoursController.text.trim().isNotEmpty ? _hoursController.text.trim() : "6"} hrs • ${_personController.text.trim().isNotEmpty ? _personController.text.trim() : "1"} staff',
-                                                    style: AppTypography
-                                                        .bodySmall
-                                                        .copyWith(
-                                                          color: const Color(
-                                                            0xFF92400E,
-                                                          ),
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                        ),
+                                                  const SizedBox(width: 10),
+                                                  Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        'Customer Price',
+                                                        style: AppTypography
+                                                            .labelSmall
+                                                            .copyWith(
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF78350F,
+                                                                  ),
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                              fontSize: 12,
+                                                            ),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        '${_hoursController.text.trim().isNotEmpty ? _hoursController.text.trim() : "6"} hrs • ${_personController.text.trim().isNotEmpty ? _personController.text.trim() : "1"} staff',
+                                                        style: AppTypography
+                                                            .bodySmall
+                                                            .copyWith(
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF92400E,
+                                                                  ),
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w500,
+                                                            ),
+                                                      ),
+                                                    ],
                                                   ),
                                                 ],
                                               ),
+                                              Text(
+                                                '₹$baseCustomerPrice',
+                                                style: AppTypography.titleMedium
+                                                    .copyWith(
+                                                      color: const Color(
+                                                        0xFF92400E,
+                                                      ),
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      fontSize: 16,
+                                                    ),
+                                              ),
                                             ],
                                           ),
-                                          Text(
-                                            '₹$baseCustomerPrice',
-                                            style: AppTypography.titleMedium
-                                                .copyWith(
-                                                  color: const Color(
-                                                    0xFF92400E,
-                                                  ),
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 16,
+                                          if (valetGstEnabled &&
+                                              valetGstPct > 0) ...[
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Text(
+                                                  'Tax ($formattedGstPct%)',
+                                                  style: AppTypography.bodySmall
+                                                      .copyWith(
+                                                        color: const Color(
+                                                          0xFF92400E,
+                                                        ),
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
                                                 ),
+                                                Text(
+                                                  '₹${formatAmt(taxAmount)}',
+                                                  style: AppTypography.bodySmall
+                                                      .copyWith(
+                                                        color: const Color(
+                                                          0xFF92400E,
+                                                        ),
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                          const Divider(
+                                            height: 16,
+                                            color: Color(0xFFFDE68A),
+                                          ),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                'Total Price',
+                                                style: AppTypography.labelSmall
+                                                    .copyWith(
+                                                      color: const Color(
+                                                        0xFF78350F,
+                                                      ),
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      fontSize: 13,
+                                                    ),
+                                              ),
+                                              Text(
+                                                '₹${formatAmt(totalValetPrice)}',
+                                                style: AppTypography.titleMedium
+                                                    .copyWith(
+                                                      color: const Color(
+                                                        0xFFB45309,
+                                                      ),
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      fontSize: 19,
+                                                    ),
+                                              ),
+                                            ],
                                           ),
                                         ],
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+
+                              // 11. Add Event Booking Button
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: ElevatedButton(
+                                  onPressed: state.isSubmittingValet
+                                      ? null
+                                      : _onAddEventBookingPressed,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFBE74D),
+                                    foregroundColor: Colors.black87,
+                                    elevation: 0,
+                                    shadowColor: Colors.transparent,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    side: BorderSide(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.08,
                                       ),
-                                      if (valetGstEnabled &&
-                                          valetGstPct > 0) ...[
-                                        const SizedBox(height: 8),
-                                        Row(
+                                    ),
+                                  ),
+                                  child: state.isSubmittingValet
+                                      ? const Row(
                                           mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
+                                              MainAxisAlignment.center,
                                           children: [
-                                            Text(
-                                              'Tax ($formattedGstPct%)',
-                                              style: AppTypography.bodySmall
-                                                  .copyWith(
-                                                    color: const Color(
-                                                      0xFF92400E,
-                                                    ),
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
+                                            SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.5,
+                                                color: Colors.black87,
+                                              ),
                                             ),
+                                            SizedBox(width: 12),
                                             Text(
-                                              '₹${formatAmt(taxAmount)}',
-                                              style: AppTypography.bodySmall
+                                              'Sending to API...',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.black87,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                      : Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                              Icons.add_circle_rounded,
+                                              color: Colors.black87,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              'Add Event Booking',
+                                              style: AppTypography.labelLarge
                                                   .copyWith(
-                                                    color: const Color(
-                                                      0xFF92400E,
-                                                    ),
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
+                                                    fontWeight: FontWeight.w900,
+                                                    fontSize: 15,
+                                                    color: Colors.black87,
                                                   ),
                                             ),
                                           ],
                                         ),
-                                      ],
-                                      const Divider(
-                                        height: 16,
-                                        color: Color(0xFFFDE68A),
-                                      ),
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            'Total Price',
-                                            style: AppTypography.labelSmall
-                                                .copyWith(
-                                                  color: const Color(
-                                                    0xFF78350F,
-                                                  ),
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 13,
-                                                ),
-                                          ),
-                                          Text(
-                                            '₹${formatAmt(totalValetPrice)}',
-                                            style: AppTypography.titleMedium
-                                                .copyWith(
-                                                  color: const Color(
-                                                    0xFFB45309,
-                                                  ),
-                                                  fontWeight: FontWeight.w900,
-                                                  fontSize: 19,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  );
-                                },
+                                ),
                               ),
-                            ),
-                          ],
 
-                          // 11. Add Event Booking Button
-                          SizedBox(
-                            width: double.infinity,
-                            height: 52,
-                            child: ElevatedButton(
-                              onPressed: state.isSubmittingValet
-                                  ? null
-                                  : _onAddEventBookingPressed,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFBE74D),
-                                foregroundColor: Colors.black87,
-                                elevation: 0,
-                                shadowColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                side: BorderSide(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                ),
-                              ),
-                              child: state.isSubmittingValet
-                                  ? const Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                        SizedBox(width: 12),
-                                        Text(
-                                          'Sending to API...',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            color: Colors.black87,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  : Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(
-                                          Icons.add_circle_rounded,
-                                          color: Colors.black87,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'Add Event Booking',
-                                          style: AppTypography.labelLarge
-                                              .copyWith(
-                                                fontWeight: FontWeight.w900,
-                                                fontSize: 15,
-                                                color: Colors.black87,
-                                              ),
-                                        ),
-                                      ],
+                              // Quick Clear Fields action
+                              const SizedBox(height: 8),
+                              Center(
+                                child: TextButton.icon(
+                                  onPressed: _clearAllFields,
+                                  icon: const Icon(
+                                    Icons.cleaning_services_outlined,
+                                    size: 14,
+                                    color: Colors.black54,
+                                  ),
+                                  label: Text(
+                                    'Clear all fields',
+                                    style: AppTypography.bodySmall.copyWith(
+                                      color: Colors.black54,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12,
                                     ),
-                            ),
-                          ),
-
-                          // Quick Clear Fields action
-                          const SizedBox(height: 8),
-                          Center(
-                            child: TextButton.icon(
-                              onPressed: _clearAllFields,
-                              icon: const Icon(
-                                Icons.cleaning_services_outlined,
-                                size: 14,
-                                color: Colors.black54,
-                              ),
-                              label: Text(
-                                'Clear all fields',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: Colors.black54,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12,
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 4,
-                                ),
-                              ),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
-        );
-      },
-    ),
-    ),
+            );
+          },
+        ),
+      ),
     );
   }
 
