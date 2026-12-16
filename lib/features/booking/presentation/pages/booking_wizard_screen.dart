@@ -605,90 +605,6 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Offers and Cash
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.local_offer,
-                                    color: Colors.green.shade700,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Text(
-                                    'Select Offers',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              InkWell(
-                                onTap: () =>
-                                    _showPaymentMethodSheet(context, state),
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade100,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        state.request.paymentMethod ==
-                                                'razorpay'
-                                            ? Icons
-                                                  .account_balance_wallet_rounded
-                                            : Icons.money,
-                                        color:
-                                            state.request.paymentMethod ==
-                                                'razorpay'
-                                            ? Colors.indigo.shade700
-                                            : Colors.green.shade700,
-                                        size: 16,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            state.request.paymentMethod ==
-                                                    'razorpay'
-                                                ? 'Pay online securely'
-                                                : 'Pay after your trip',
-                                            style: const TextStyle(
-                                              fontSize: 10,
-                                              color: Colors.grey,
-                                            ),
-                                          ),
-                                          Text(
-                                            state.request.paymentMethod ==
-                                                    'razorpay'
-                                                ? 'Razorpay'
-                                                : 'Cash',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.arrow_drop_up, size: 16),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed:
                                 (_isSubmitting ||
@@ -756,13 +672,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                                       return;
                                     }
 
-                                    setState(() {
-                                      _isSubmitting = true;
-                                    });
-
-                                    context.read<BookingFlowBloc>().add(
-                                      SubmitBookingEvent(),
-                                    );
+                                    _showPaymentMethodSheet(context, state);
                                   },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF1E1E24),
@@ -809,112 +719,158 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     if ((state.charges ?? ChargesCache.instance.charges) == null) {
       bookingBloc.add(const FetchChargesEvent());
     }
-    final selectedMethod = state.request.paymentMethod;
+    String selectedMethod = state.request.paymentMethod == 'razorpay'
+        ? 'razorpay'
+        : 'cash';
 
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
-      // surfaceTintColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
-        return SafeArea(
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            return SafeArea(
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Payment Method',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1E1E24),
-                          ),
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Choose how you would like to pay',
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Select Payment Method',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF1E1E24),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Choose how you would like to pay',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: Colors.grey.shade600,
+                            size: 22,
+                          ),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
                         ),
                       ],
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: Icon(
-                        Icons.close_rounded,
-                        color: Colors.grey.shade600,
-                        size: 22,
+                    const SizedBox(height: 18),
+                    _buildPaymentOptionTile(
+                      value: 'cash',
+                      groupValue: selectedMethod,
+                      title: 'Cash Payment',
+                      subtitle: 'Pay directly to the driver after your trip',
+                      icon: Icons.payments_rounded,
+                      iconColor: const Color(0xFF15803D),
+                      onTap: () {
+                        setSheetState(() {
+                          selectedMethod = 'cash';
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildPaymentOptionTile(
+                      value: 'razorpay',
+                      groupValue: selectedMethod,
+                      title: 'Online Payment',
+                      subtitle:
+                          'Pay online securely via UPI, Card or NetBanking',
+                      icon: Icons.account_balance_wallet_rounded,
+                      iconColor: const Color(0xFF4338CA),
+                      onTap: () {
+                        setSheetState(() {
+                          selectedMethod = 'razorpay';
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () {
+                        bookingBloc.add(
+                          UpdatePaymentMethodEvent(selectedMethod),
+                        );
+                        Navigator.of(sheetContext).pop();
+                        setState(() {
+                          _isSubmitting = true;
+                        });
+                        bookingBloc.add(SubmitBookingEvent());
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1E1E24),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        minimumSize: const Size(double.infinity, 50),
                       ),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
+                      child: Text(
+                        selectedMethod == 'razorpay'
+                            ? 'Proceed to Pay Online'
+                            : 'Confirm Cash Booking',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                _buildPaymentOptionTile(
-                  title: 'Cash',
-                  subtitle: 'Pay directly to the driver after your trip',
-                  icon: Icons.payments_rounded,
-                  iconColor: const Color(0xFF15803D),
-                  isSelected: selectedMethod == 'cash',
-                  onTap: () {
-                    bookingBloc.add(const UpdatePaymentMethodEvent('cash'));
-                    Navigator.of(sheetContext).pop();
-                  },
-                ),
-                const SizedBox(height: 12),
-                _buildPaymentOptionTile(
-                  title: 'Razorpay',
-                  subtitle: 'Pay online securely via UPI, Card or NetBanking',
-                  icon: Icons.account_balance_wallet_rounded,
-                  iconColor: const Color(0xFF4338CA),
-                  isSelected: selectedMethod == 'razorpay',
-                  onTap: () {
-                    bookingBloc.add(const UpdatePaymentMethodEvent('razorpay'));
-                    Navigator.of(sheetContext).pop();
-                  },
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );
   }
 
   Widget _buildPaymentOptionTile({
+    required String value,
+    required String groupValue,
     required String title,
     required String subtitle,
     required IconData icon,
     required Color iconColor,
-    required bool isSelected,
     required VoidCallback onTap,
   }) {
+    final bool isSelected = value == groupValue;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -969,12 +925,11 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                isSelected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: isSelected ? iconColor : Colors.grey.shade400,
-                size: 22,
+              Radio<String>(
+                value: value,
+                groupValue: groupValue,
+                activeColor: iconColor,
+                onChanged: (_) => onTap(),
               ),
             ],
           ),

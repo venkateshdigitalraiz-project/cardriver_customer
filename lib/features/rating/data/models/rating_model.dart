@@ -14,13 +14,9 @@ class RatingModel extends RatingEntity {
   Map<String, dynamic> toJson() {
     return {
       'bookingId': bookingId,
-      'rating': rating,
-      'tags': tags,
-      'feedback': comment,
-      'review': comment,
+      'rating': rating % 1 == 0 ? rating.toInt() : rating,
       'comment': comment,
-      if (tipAmount > 0) 'tipAmount': tipAmount,
-      if (driverId != null && driverId!.isNotEmpty) 'driverId': driverId,
+      'tags': tags,
     };
   }
 

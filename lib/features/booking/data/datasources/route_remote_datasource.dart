@@ -8,7 +8,7 @@ import '../../domain/entities/route_option_entity.dart';
 import '../../domain/entities/stopover_entity.dart';
 
 class RouteRemoteDataSource {
-  static const String _apiKey = ApiEndpoints.googleApiKey;
+  static String get _apiKey => ApiEndpoints.googleApiKey;
 
   Future<List<RouteOptionEntity>> fetchRouteOptions({
     required double originLat,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,8 @@ import '../../../main_navigation/presentation/bloc/navigation_state.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/socket_service.dart';
+import '../../../rating/presentation/widgets/trip_completed_review_sheet.dart';
 
 class MyBookingsPage extends StatelessWidget {
   final GetDriverBookingsUseCase? getDriverBookingsUseCase;
@@ -62,8 +65,82 @@ class MyBookingsPage extends StatelessWidget {
   }
 }
 
-class _MyBookingsPageView extends StatelessWidget {
+class _MyBookingsPageView extends StatefulWidget {
   const _MyBookingsPageView();
+
+  @override
+  State<_MyBookingsPageView> createState() => _MyBookingsPageViewState();
+}
+
+class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
+  StreamSubscription<TripCompletedSocketData>? _tripCompletedSub;
+  StreamSubscription<BookingStatusUpdatedSocketData>? _bookingStatusSub;
+  final Set<String> _shownCompletedTripIds = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    CustomerSocketService().connect();
+    _tripCompletedSub = CustomerSocketService().onTripCompleted.listen((data) {
+      debugPrint(
+        '🏁 [MyBookingsPage] Socket "trip_completed" received -> '
+        'bookingId=${data.bookingId}, '
+        'message=${data.message}, '
+        'totalAmount=${data.totalAmount}, '
+        'actualDistance=${data.actualDistance}, '
+        'tripStartedAt=${data.tripStartedAt}, '
+        'tripCompletedAt=${data.tripCompletedAt}, '
+        'driverId=${data.driverId}, '
+        'driverName=${data.driverName}',
+      );
+      if (!mounted) return;
+      if (data.bookingId.isNotEmpty &&
+          _shownCompletedTripIds.contains(data.bookingId)) {
+        return;
+      }
+      if (data.bookingId.isNotEmpty) {
+        _shownCompletedTripIds.add(data.bookingId);
+      }
+      context.read<MyBookingsBloc>().add(
+        const RefreshMyBookings(
+          limit: 5,
+          status: '',
+          startDate: '',
+          endDate: '',
+          search: '',
+        ),
+      );
+      showTripCompletedReviewSheet(context, data);
+    });
+    _bookingStatusSub = CustomerSocketService().onBookingStatusUpdated.listen((
+      data,
+    ) {
+      debugPrint(
+        '🔄 [MyBookingsPage] Socket "booking:status_updated" received -> '
+        'bookingId=${data.bookingId}, '
+        'bookingStatus=${data.bookingStatus}, '
+        'tripStartedAt=${data.tripStartedAt}, '
+        'totalAmount=${data.totalAmount}',
+      );
+      if (!mounted) return;
+      context.read<MyBookingsBloc>().add(
+        const RefreshMyBookings(
+          limit: 5,
+          status: '',
+          startDate: '',
+          endDate: '',
+          search: '',
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _tripCompletedSub?.cancel();
+    _bookingStatusSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

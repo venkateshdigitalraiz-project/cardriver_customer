@@ -1,3 +1,5 @@
+import '../cache/charges_cache.dart';
+
 class ApiEndpoints {
   // current Live Host  http://194.238.19.189:2200
   // current Live1 Host http://201.18.205.130:3000
@@ -11,8 +13,13 @@ class ApiEndpoints {
   //static const String _host = 'http://194.238.19.189:2200';
   static const String baseUrl = '$_host/api';
 
-  // Google Maps / Places API Key
-  static const String googleApiKey = 'AIzaSyBpCA99uGvcf267xPpDxv1dWsFkOqB3RYU';
+  // Dynamic Google Maps / Places API Key from GET /api/common/charges
+  static const String _fallbackGoogleApiKey =
+      'AIzaSyDvjufL6vVnwEuCwfwOigSjZXBHL6VbFJc';
+  static String get googleApiKey {
+    final dynamicKey = ChargesCache.instance.charges?.googleMapKey.trim() ?? '';
+    return dynamicKey.isNotEmpty ? dynamicKey : _fallbackGoogleApiKey;
+  }
 
   // User Authentication
   static const String login = '$baseUrl/user/login';
@@ -21,6 +28,7 @@ class ApiEndpoints {
 
   // Booking & Jobs
   static const String driverBooking = '$baseUrl/user/driver-booking';
+  static const String driverBookingReview = '$baseUrl/driver/bookings/review';
   static const String userJobs = '$baseUrl/user/jobs';
   static const String driverJob = '$baseUrl/user/driver-job';
   static const String valetBooking = '$baseUrl/user/valet-booking';

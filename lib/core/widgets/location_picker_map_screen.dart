@@ -47,7 +47,7 @@ class _PlaceSuggestion {
 }
 
 class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
-  static const String _googleApiKey = ApiEndpoints.googleApiKey;
+  static String get _googleApiKey => ApiEndpoints.googleApiKey;
   static final Map<String, PlaceAddressDetails> _geocodeCache = {};
 
   GoogleMapController? _mapController;
@@ -57,6 +57,7 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
   bool _isProgrammaticMove = false;
   bool _userHasMovedMap = false;
   bool _hasLocationPermission = false;
+  bool _isLocating = false;
   PlaceAddressDetails? _resolvedDetails;
   Timer? _geocodeDebounce;
 
@@ -230,10 +231,24 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
   }
 
   Future<void> _goToCurrentLocation() async {
+    if (_isLocating) return;
     try {
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Location permission is permanently denied. Please enable it in app settings.',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
       }
       if (permission == LocationPermission.always ||
           permission == LocationPermission.whileInUse) {
@@ -241,15 +256,45 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
       } else {
         return;
       }
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
 
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 5),
-        ),
-      );
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please enable GPS / Location services.'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
+
+      if (mounted) setState(() => _isLocating = true);
+
+      Position? pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.best,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
+      } catch (_) {
+        try {
+          pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 6),
+            ),
+          );
+        } catch (_) {
+          pos = await Geolocator.getLastKnownPosition();
+        }
+      }
+
+      if (pos == null || !mounted) return;
+
       final target = LatLng(pos.latitude, pos.longitude);
       _pickedLocation = target;
       _userHasMovedMap = true;
@@ -257,13 +302,17 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
       if (_mapController != null) {
         await _mapController!.animateCamera(
           CameraUpdate.newCameraPosition(
-            CameraPosition(target: target, zoom: 16),
+            CameraPosition(target: target, zoom: 17),
           ),
         );
       }
       _reverseGeocode(target);
     } catch (e) {
       debugPrint('Error getting current location: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isLocating = false);
+      }
     }
   }
 
@@ -936,13 +985,16 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
             padding: const EdgeInsets.only(top: 72),
           ),
           const IgnorePointer(
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 40),
-                child: Icon(
-                  Icons.location_on,
-                  size: 44,
-                  color: AppColors.primary,
+            child: Padding(
+              padding: EdgeInsets.only(top: 72),
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 38),
+                  child: Icon(
+                    Icons.location_on,
+                    size: 44,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ),
@@ -1128,7 +1180,7 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: _goToCurrentLocation,
+                onTap: _isLocating ? null : _goToCurrentLocation,
                 borderRadius: BorderRadius.circular(24),
                 child: Container(
                   width: 44,
@@ -1144,11 +1196,19 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.my_location,
-                    size: 22,
-                    color: AppColors.primary,
-                  ),
+                  child: _isLocating
+                      ? const Padding(
+                          padding: EdgeInsets.all(11),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.my_location,
+                          size: 22,
+                          color: AppColors.primary,
+                        ),
                 ),
               ),
             ),

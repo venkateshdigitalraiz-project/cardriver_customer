@@ -228,12 +228,8 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                                         : (isOutstation
                                               ? 'Destination'
                                               : 'Drop Location'),
-                                    initialLat:
-                                        state.request.dropLat ??
-                                        state.request.pickupLat,
-                                    initialLng:
-                                        state.request.dropLng ??
-                                        state.request.pickupLng,
+                                    initialLat: state.request.dropLat,
+                                    initialLng: state.request.dropLng,
                                     showLabel: false,
                                     showShadow: false,
                                     backgroundColor: Colors.transparent,

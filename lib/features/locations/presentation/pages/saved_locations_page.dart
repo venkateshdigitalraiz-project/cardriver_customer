@@ -449,7 +449,7 @@ class AddLocationScreen extends StatefulWidget {
 }
 
 class _AddLocationScreenState extends State<AddLocationScreen> {
-  static const String _apiKey = ApiEndpoints.googleApiKey;
+  static String get _apiKey => ApiEndpoints.googleApiKey;
 
   // â”€â”€ Map â”€â”€
   GoogleMapController? _mapController;

@@ -48,7 +48,7 @@ class PublishLocationField extends StatefulWidget {
 }
 
 class _PublishLocationFieldState extends State<PublishLocationField> {
-  static const String _googleApiKey = ApiEndpoints.googleApiKey;
+  static String get _googleApiKey => ApiEndpoints.googleApiKey;
   final FocusNode _focusNode = FocusNode();
 
   double? _lastLat;
@@ -79,9 +79,13 @@ class _PublishLocationFieldState extends State<PublishLocationField> {
             ? widget.label.trim()
             : (effectiveIsPickup ? 'Pickup Location' : 'Drop Location'));
 
-    final latToUse = _lastLat ?? widget.initialLat;
-    final lngToUse = _lastLng ?? widget.initialLng;
     final String addressToUse = widget.controller.text.trim();
+    final latToUse = addressToUse.isNotEmpty
+        ? (_lastLat ?? widget.initialLat)
+        : widget.initialLat;
+    final lngToUse = addressToUse.isNotEmpty
+        ? (_lastLng ?? widget.initialLng)
+        : widget.initialLng;
 
     final result = await context.push<PlaceAddressDetails>(
       AppRoutes.locationPickerMap,

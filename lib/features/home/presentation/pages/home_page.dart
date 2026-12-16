@@ -5,6 +5,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/socket_service.dart';
 import '../../domain/usecases/get_home_data_usecase.dart';
 import '../../../booking/domain/usecases/get_charges_usecase.dart';
 import '../../domain/entities/home_banner_item.dart';
@@ -25,6 +26,9 @@ class HomePage extends StatelessWidget {
         try {
           useCase = ctx.read<GetHomeDataUseCase>();
         } catch (_) {}
+
+        // Ensure socket is connected once user lands on HomePage
+        CustomerSocketService().connect();
 
         // Pre-fetch common charges only once on HomePage initialization
         try {

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/storage/app_auth_storage.dart';
+import '../../../../core/services/socket_service.dart';
 import '../models/driver_user_model.dart';
 import '../models/intro_banner_model.dart';
 import '../../../../core/error/failures.dart';
@@ -314,8 +315,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             await prefs.setString('token', rawJwt);
             await prefs.setString('auth_token', rawJwt);
             AppAuthStorage.setStaticToken(rawJwt);
+            CustomerSocketService().connectWithToken(rawJwt);
           } else {
             AppAuthStorage.setStaticToken(tokenCookie);
+            CustomerSocketService().connectWithToken(tokenCookie);
           }
           debugPrint('🔑 Saved Auth Cookie: $tokenCookie');
         }

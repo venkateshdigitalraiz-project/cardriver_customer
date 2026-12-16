@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 import 'core/network/api_logger.dart';
 import 'core/router/app_router.dart';
+import 'core/services/socket_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/storage/app_auth_storage.dart';
 import 'features/auth/data/datasources/auth_remote_datasource.dart';
@@ -97,6 +98,7 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
       onToggleTheme: _toggleTheme,
       isDarkMode: _themeMode == ThemeMode.dark,
     );
+    CustomerSocketService().connect();
   }
 
   void _toggleTheme() {
