@@ -22,7 +22,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/socket_service.dart';
-import '../../../rating/presentation/widgets/trip_completed_review_sheet.dart';
 
 class MyBookingsPage extends StatelessWidget {
   final GetDriverBookingsUseCase? getDriverBookingsUseCase;
@@ -133,7 +132,7 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
           search: '',
         ),
       );
-      showTripCompletedReviewSheet(context, data);
+      //   showTripCompletedReviewSheet(context, data);
     });
     _bookingStatusSub = CustomerSocketService().onBookingStatusUpdated.listen((
       data,
@@ -186,14 +185,14 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
   @override
   Widget build(BuildContext context) {
     final scaffold = Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1E1E24),
+        backgroundColor: AppColors.surfaceDark,
         elevation: 0,
         title: const Text(
           'My Bookings',
           style: TextStyle(
-            color: Colors.white,
+            color: AppColors.textPrimaryDark,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -201,7 +200,10 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: AppColors.textPrimaryDark,
+            ),
             tooltip: 'Refresh',
             onPressed: () {
               context.read<MyBookingsBloc>().add(
@@ -216,15 +218,15 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
+          preferredSize: const Size.fromHeight(54),
           child: Container(
             alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceLight,
               border: Border(
-                top: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 1,
-                ),
+                top: BorderSide(color: AppColors.dividerLight, width: 1),
+                bottom: BorderSide(color: AppColors.dividerLight, width: 1),
               ),
             ),
             child: TabBar(
@@ -232,10 +234,13 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               onTap: _onTabSelected,
-              indicatorColor: AppColors.primary,
-              indicatorWeight: 3,
-              labelColor: AppColors.primary,
-              unselectedLabelColor: Colors.grey.shade400,
+              indicator: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelColor: AppColors.textPrimaryLight,
+              unselectedLabelColor: AppColors.textSecondaryLight,
               labelStyle: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -244,9 +249,10 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
                 fontWeight: FontWeight.w500,
                 fontSize: 13,
               ),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 14),
               dividerColor: Colors.transparent,
               tabs: _statusTabs
-                  .map((t) => Tab(text: t.label))
+                  .map((t) => Tab(height: 36, text: t.label))
                   .toList(),
             ),
           ),
@@ -489,7 +495,8 @@ class _BookingsListState extends State<_BookingsList> {
     } else if (isPending) {
       emptyIcon = Icons.hourglass_top_rounded;
       title = 'No Pending Bookings';
-      subtitle = 'You have no bookings waiting for driver assignment right now.';
+      subtitle =
+          'You have no bookings waiting for driver assignment right now.';
     } else if (isAssigned) {
       emptyIcon = Icons.person_pin_circle_outlined;
       title = 'No Assigned Bookings';
@@ -497,7 +504,8 @@ class _BookingsListState extends State<_BookingsList> {
     } else if (isReached) {
       emptyIcon = Icons.location_on_outlined;
       title = 'No Reached Bookings';
-      subtitle = 'Bookings where the driver has reached pickup will appear here.';
+      subtitle =
+          'Bookings where the driver has reached pickup will appear here.';
     } else if (isTripStarted) {
       emptyIcon = Icons.directions_car_filled_outlined;
       title = 'No Active Trips';
@@ -672,22 +680,27 @@ class _BookingsListState extends State<_BookingsList> {
         ? booking.id.substring(booking.id.length - 8).toUpperCase()
         : booking.id.toUpperCase();
 
+    final ribbonGradient = _getStatusGradient(booking.status);
+
     return Material(
-      color: Color.alphaBlend(statusColor.withValues(alpha: 0.04), Colors.white),
-      borderRadius: BorderRadius.circular(16),
+      color: Color.alphaBlend(
+        statusColor.withValues(alpha: 0.04),
+        Colors.white,
+      ),
+      borderRadius: BorderRadius.circular(18),
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: statusColor.withValues(alpha: 0.40),
-            width: 1.4,
+            color: statusColor.withValues(alpha: 0.45),
+            width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: statusColor.withValues(alpha: 0.08),
-              blurRadius: 12,
+              color: statusColor.withValues(alpha: 0.09),
+              blurRadius: 14,
               offset: const Offset(0, 4),
             ),
           ],
@@ -697,24 +710,17 @@ class _BookingsListState extends State<_BookingsList> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Status Accent Strip
-              Container(
-                height: 4,
-                color: statusColor,
-              ),
-              // Top Header Strip
+              // Top Status-Colored Gradient Ribbon (matching Driver TripPage)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 10,
+                  vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.10),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: statusColor.withValues(alpha: 0.20),
-                      width: 1,
-                    ),
+                  gradient: LinearGradient(
+                    colors: ribbonGradient,
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
                   ),
                 ),
                 child: Row(
@@ -741,10 +747,10 @@ class _BookingsListState extends State<_BookingsList> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.tag_rounded,
                               size: 14,
-                              color: Color(0xFF64748B),
+                              color: Colors.white.withValues(alpha: 0.85),
                             ),
                             const SizedBox(width: 2),
                             Text(
@@ -752,15 +758,15 @@ class _BookingsListState extends State<_BookingsList> {
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF334155),
+                                color: Colors.white,
                                 letterSpacing: 0.5,
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(
+                            Icon(
                               Icons.copy_rounded,
                               size: 12,
-                              color: Color(0xFF94A3B8),
+                              color: Colors.white.withValues(alpha: 0.8),
                             ),
                           ],
                         ),
@@ -774,12 +780,8 @@ class _BookingsListState extends State<_BookingsList> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: statusColor.withValues(alpha: 0.3),
-                          width: 1,
-                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1684,6 +1686,39 @@ class _BookingsListState extends State<_BookingsList> {
         ],
       ),
     );
+  }
+
+  List<Color> _getStatusGradient(String status) {
+    switch (status.toLowerCase().trim()) {
+      case 'upcoming':
+      case 'confirmed':
+      case 'scheduled':
+      case 'assigned':
+      case 'driver_assigned':
+      case 'accepted':
+        return const [Color(0xFF1E3A8A), Color(0xFF2563EB)];
+      case 'reached':
+      case 'driver_arrived':
+      case 'arrived':
+        return const [Color(0xFF5B21B6), Color(0xFF7C3AED)];
+      case 'in_progress':
+      case 'in progress':
+      case 'trip_started':
+      case 'started':
+        return const [Color(0xFF115E59), Color(0xFF0D9488)];
+      case 'pending':
+        return const [Color(0xFFB45309), Color(0xFFD97706)];
+      case 'trip_completed':
+      case 'completed':
+      case 'finished':
+        return const [Color(0xFF065F46), Color(0xFF10B981)];
+      case 'cancelled':
+      case 'canceled':
+      case 'rejected':
+        return const [Color(0xFF991B1B), Color(0xFFDC2626)];
+      default:
+        return const [Color(0xFF334155), Color(0xFF64748B)];
+    }
   }
 
   Color _getStatusColor(String status) {

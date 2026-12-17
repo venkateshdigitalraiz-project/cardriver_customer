@@ -48,14 +48,6 @@ import 'features/valet_parking/domain/usecases/request_vehicle_retrieval_usecase
 import 'features/home/data/datasources/home_remote_datasource.dart';
 import 'features/home/data/repositories/home_repository_impl.dart';
 import 'features/home/domain/usecases/get_home_data_usecase.dart';
-import 'features/wallet/data/datasources/wallet_local_datasource.dart';
-import 'features/wallet/data/repositories/wallet_repository_impl.dart';
-import 'features/wallet/domain/usecases/add_money_usecase.dart';
-import 'features/wallet/domain/usecases/get_wallet_transactions_usecase.dart';
-import 'features/wallet/domain/usecases/get_wallet_usecase.dart';
-import 'features/rating/data/datasources/rating_remote_datasource.dart';
-import 'features/rating/data/repositories/rating_repository_impl.dart';
-import 'features/rating/domain/usecases/submit_rating_usecase.dart';
 import 'features/referral/data/datasources/referral_remote_datasource.dart';
 import 'features/referral/data/repositories/referral_repository_impl.dart';
 import 'features/referral/domain/usecases/get_referral_info_usecase.dart';
@@ -197,24 +189,6 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
     );
     final getHomeDataUseCase = GetHomeDataUseCase(homeRepository);
 
-    // Wallet dependencies
-    final walletLocalDataSource = WalletLocalDataSourceImpl();
-    final walletRepository = WalletRepositoryImpl(
-      localDataSource: walletLocalDataSource,
-    );
-    final getWalletUseCase = GetWalletUseCase(walletRepository);
-    final addMoneyUseCase = AddMoneyUseCase(walletRepository);
-    final getWalletTransactionsUseCase = GetWalletTransactionsUseCase(
-      walletRepository,
-    );
-
-    // Rating dependencies
-    final ratingRemoteDataSource = RatingRemoteDataSourceImpl(dio: dio);
-    final ratingRepository = RatingRepositoryImpl(
-      remoteDataSource: ratingRemoteDataSource,
-    );
-    final submitRatingUseCase = SubmitRatingUseCase(ratingRepository);
-
     // Referral dependencies
     final referralRemoteDataSource = ReferralRemoteDataSourceImpl(dio: dio);
     final referralRepository = ReferralRepositoryImpl(
@@ -231,7 +205,6 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
         RepositoryProvider.value(value: calculateFareUseCase),
         RepositoryProvider.value(value: getDriverBookingsUseCase),
         RepositoryProvider.value(value: getBookingDetailUseCase),
-        RepositoryProvider.value(value: submitRatingUseCase),
         RepositoryProvider.value(value: getReferralInfoUseCase),
         RepositoryProvider.value(value: getUserProfileUseCase),
         RepositoryProvider.value(value: updateUserProfileUseCase),
@@ -247,9 +220,6 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
         RepositoryProvider.value(value: requestValetBookingUseCase),
         RepositoryProvider.value(value: requestVehicleRetrievalUseCase),
         RepositoryProvider.value(value: getHomeDataUseCase),
-        RepositoryProvider.value(value: getWalletUseCase),
-        RepositoryProvider.value(value: addMoneyUseCase),
-        RepositoryProvider.value(value: getWalletTransactionsUseCase),
       ],
       child: MultiBlocProvider(
         providers: [

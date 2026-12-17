@@ -81,23 +81,39 @@ class MyJobsBloc extends Bloc<MyJobsEvent, MyJobsState> {
     FilterMyJobsByStatusEvent event,
     Emitter<MyJobsState> emit,
   ) async {
-    emit(state.copyWith(selectedStatus: event.status));
+    emit(
+      state.copyWith(
+        selectedStatus: event.status,
+        status: MyJobsStatus.loading,
+        clearError: true,
+      ),
+    );
 
     try {
-      final response = await getMyJobsUseCase(
+      final responseFuture = getMyJobsUseCase(
         page: 1,
         limit: 10,
         search: state.searchQuery,
         status: event.status,
       );
+      await Future.wait([
+        responseFuture,
+        Future<void>.delayed(const Duration(seconds: 1)),
+      ]);
+      final response = await responseFuture;
 
       emit(state.copyWith(
+        status: MyJobsStatus.loaded,
         jobs: response.jobs,
         total: response.total,
         page: response.page,
       ));
     } catch (e) {
       debugPrint('⚠️ [MyJobsBloc] Error filtering jobs from API: $e');
+      emit(state.copyWith(
+        status: MyJobsStatus.failure,
+        errorMessage: e.toString().replaceAll('Exception: ', ''),
+      ));
     }
   }
 

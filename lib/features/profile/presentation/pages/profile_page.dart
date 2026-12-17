@@ -203,14 +203,6 @@ class ProfileView extends StatelessWidget {
                                     );
                                   },
                                 ),
-                                _buildStatDivider(color: Colors.black12),
-                                _buildStatItem(
-                                  'Wallet',
-                                  '₹450',
-                                  onTap: () {
-                                    context.push(AppRoutes.wallet);
-                                  },
-                                ),
                               ],
                             ),
                           ),
@@ -233,8 +225,6 @@ class ProfileView extends StatelessWidget {
                             _buildSectionHeader('Account Settings'),
                             _buildCardGroup(
                               children: [
-                                _buildRatingFeedbackCard(context),
-                                _buildDivider(),
                                 _buildReferAndEarnCard(context),
                                 _buildDivider(),
                                 _buildPremiumMenuItem(
@@ -246,18 +236,6 @@ class ProfileView extends StatelessWidget {
                                   iconColor: const Color(0xFF4F46E5),
                                   onTap: () {
                                     context.push(AppRoutes.myJobPosts);
-                                  },
-                                ),
-                                _buildDivider(),
-                                _buildPremiumMenuItem(
-                                  title: 'Wallet',
-                                  subtitle:
-                                      '₹450 • Add money, refunds & history',
-                                  icon: Icons.account_balance_wallet_rounded,
-                                  iconBgColor: const Color(0xFFFEF3C7),
-                                  iconColor: const Color(0xFFD97706),
-                                  onTap: () {
-                                    context.push(AppRoutes.wallet);
                                   },
                                 ),
                                 _buildDivider(),

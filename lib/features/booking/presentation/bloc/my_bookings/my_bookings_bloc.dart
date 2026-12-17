@@ -19,7 +19,7 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
     emit(MyBookingsLoading());
 
     try {
-      final result = await getDriverBookingsUseCase(
+      final resultFuture = getDriverBookingsUseCase(
         params: GetDriverBookingsParams(
           page: event.page,
           limit: event.limit,
@@ -29,6 +29,11 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
           search: event.search,
         ),
       );
+      await Future.wait([
+        resultFuture,
+        Future<void>.delayed(const Duration(seconds: 1)),
+      ]);
+      final result = await resultFuture;
 
       final hasReachedMax = result.pagination.page >= result.pagination.totalPages;
 

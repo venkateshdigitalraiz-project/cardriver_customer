@@ -39,10 +39,6 @@ import '../../features/rates/presentation/pages/rates_page.dart';
 import '../../features/support/presentation/pages/support_page.dart';
 import '../../features/tickets/presentation/pages/tickets_page.dart';
 import '../../features/valet_parking/presentation/pages/valet_parking_page.dart';
-import '../../features/wallet/presentation/pages/wallet_page.dart';
-import '../../features/rating/domain/usecases/submit_rating_usecase.dart';
-import '../../features/rating/presentation/bloc/rating_bloc.dart';
-import '../../features/rating/presentation/pages/rating_page.dart';
 import '../../features/referral/domain/usecases/get_referral_info_usecase.dart';
 import '../../features/referral/presentation/bloc/referral_bloc.dart';
 import '../../features/referral/presentation/pages/refer_and_earn_page.dart';
@@ -71,7 +67,6 @@ class AppRoutes {
   static const String firebaseSetup = '/firebase-setup';
   static const String valetParking = '/valet-parking';
   static const String locationPickerMap = '/location-picker-map';
-  static const String wallet = '/wallet';
   static const String myBookings = '/my-bookings';
   static const String postJob = '/post-job';
   static const String myJobPosts = '/my-job-posts';
@@ -106,7 +101,6 @@ class AppRouteNames {
   static const String firebaseSetup = 'firebaseSetup';
   static const String valetParking = 'valetParking';
   static const String locationPickerMap = 'locationPickerMap';
-  static const String wallet = 'wallet';
   static const String myBookings = 'myBookings';
   static const String postJob = 'postJob';
   static const String myJobPosts = 'myJobPosts';
@@ -135,10 +129,8 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.login,
           name: AppRouteNames.login,
-          builder: (context, state) => LoginPage(
-            onToggleTheme: onToggleTheme,
-            isDarkMode: isDarkMode,
-          ),
+          builder: (context, state) =>
+              LoginPage(onToggleTheme: onToggleTheme, isDarkMode: isDarkMode),
         ),
         GoRoute(
           path: AppRoutes.register,
@@ -167,7 +159,8 @@ class AppRouter {
           path: AppRoutes.bookingWizard,
           name: AppRouteNames.bookingWizard,
           builder: (context, state) {
-            final initialTripType = state.extra as String? ??
+            final initialTripType =
+                state.extra as String? ??
                 state.uri.queryParameters['tripType'] ??
                 'Local';
             return BookingWizardScreen(initialTripType: initialTripType);
@@ -231,7 +224,8 @@ class AppRouter {
             }
             bookingId ??= state.uri.queryParameters['bookingId'];
 
-            final fallbackRequest = request ??
+            final fallbackRequest =
+                request ??
                 const BookingRequestEntity(
                   isOutstation: false,
                   tripType: 'One Way',
@@ -249,42 +243,14 @@ class AppRouter {
           path: AppRoutes.bookingDetailsWithParam,
           name: AppRouteNames.bookingDetails,
           builder: (context, state) {
-            final bookingId = state.pathParameters['bookingId'] ??
+            final bookingId =
+                state.pathParameters['bookingId'] ??
                 state.uri.queryParameters['id'] ??
                 '';
             return BookingDetailsPage(bookingId: bookingId);
           },
         ),
-        GoRoute(
-          path: AppRoutes.rateTrip,
-          name: AppRouteNames.rateTrip,
-          builder: (context, state) {
-            RatingPageArgs? args;
-            if (state.extra is RatingPageArgs) {
-              args = state.extra as RatingPageArgs;
-            } else if (state.extra is Map) {
-              final map = state.extra as Map;
-              args = RatingPageArgs(
-                bookingId: map['bookingId']?.toString() ?? '',
-                driverName: map['driverName']?.toString(),
-                driverPhoto: map['driverPhoto']?.toString(),
-                vehicleInfo: map['vehicleInfo']?.toString(),
-                tripInfo: map['tripInfo']?.toString(),
-              );
-            } else {
-              args = RatingPageArgs(
-                bookingId: state.uri.queryParameters['bookingId'] ?? '',
-              );
-            }
 
-            return BlocProvider<RatingBloc>(
-              create: (context) => RatingBloc(
-                submitRatingUseCase: context.read<SubmitRatingUseCase>(),
-              ),
-              child: CustomerRatingPage(args: args),
-            );
-          },
-        ),
         GoRoute(
           path: AppRoutes.referAndEarn,
           name: AppRouteNames.referAndEarn,
@@ -311,14 +277,17 @@ class AppRouter {
           path: AppRoutes.editProfile,
           name: AppRouteNames.editProfile,
           builder: (context, state) {
-            final profileBloc = state.extra as ProfileBloc? ??
-                ProfileBloc(
-                  getUserProfileUseCase: context.read<GetUserProfileUseCase>(),
-                  updateUserProfileUseCase:
-                      context.read<UpdateUserProfileUseCase>(),
-                  openWhatsAppHelplineUseCase:
-                      context.read<OpenWhatsAppHelplineUseCase>(),
-                )..add(LoadProfileEvent());
+            final profileBloc =
+                state.extra as ProfileBloc? ??
+                      ProfileBloc(
+                        getUserProfileUseCase: context
+                            .read<GetUserProfileUseCase>(),
+                        updateUserProfileUseCase: context
+                            .read<UpdateUserProfileUseCase>(),
+                        openWhatsAppHelplineUseCase: context
+                            .read<OpenWhatsAppHelplineUseCase>(),
+                      )
+                  ..add(LoadProfileEvent());
             return EditProfilePage(profileBloc: profileBloc);
           },
         ),
@@ -413,11 +382,6 @@ class AppRouter {
           },
         ),
         GoRoute(
-          path: AppRoutes.wallet,
-          name: AppRouteNames.wallet,
-          builder: (context, state) => const WalletPage(),
-        ),
-        GoRoute(
           path: AppRoutes.postJob,
           name: AppRouteNames.postJob,
           builder: (context, state) => const PostDriverJobScreen(),
@@ -435,10 +399,7 @@ class AppRouter {
             final initialJob = state.extra is UserJobEntity
                 ? state.extra as UserJobEntity
                 : null;
-            return JobPostDetailsScreen(
-              jobId: jobId,
-              initialJob: initialJob,
-            );
+            return JobPostDetailsScreen(jobId: jobId, initialJob: initialJob);
           },
         ),
       ],
