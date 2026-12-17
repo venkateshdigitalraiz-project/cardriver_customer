@@ -31,29 +31,33 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   String? _pendingBookingId;
   BookingRequestEntity? _pendingBookingRequest;
 
+  num _resolveDisplayFare(Map<String, dynamic>? responseData, int baseFare) {
+    final candidates = <dynamic>[
+      responseData?['totalAmount'],
+      responseData?['price'],
+      if (responseData?['data'] is Map) responseData!['data']['totalAmount'],
+      if (responseData?['data'] is Map) responseData!['data']['price'],
+      if (responseData?['booking'] is Map)
+        responseData!['booking']['totalAmount'],
+      if (responseData?['booking'] is Map) responseData!['booking']['price'],
+    ];
+    for (final candidate in candidates) {
+      if (candidate is num && candidate > 0) {
+        return candidate;
+      }
+      if (candidate != null) {
+        final parsed = num.tryParse(candidate.toString());
+        if (parsed != null && parsed > 0) {
+          return parsed;
+        }
+      }
+    }
+    return baseFare;
+  }
+
   double _computePayableAmount(BookingFlowState state) {
     final baseFare = state.request.estimatedFare?.round() ?? 0;
-    final responseData = state.bookingResponse;
-    final displayFare =
-        responseData?['totalAmount'] ??
-        responseData?['price'] ??
-        (responseData?['data'] is Map
-            ? responseData!['data']['totalAmount']
-            : null) ??
-        (responseData?['data'] is Map
-            ? responseData!['data']['price']
-            : null) ??
-        (responseData?['booking'] is Map
-            ? responseData!['booking']['totalAmount']
-            : null) ??
-        (responseData?['booking'] is Map
-            ? responseData!['booking']['price']
-            : null) ??
-        baseFare;
-
-    final num fareNum = (displayFare is num)
-        ? displayFare
-        : (num.tryParse(displayFare.toString()) ?? 0);
+    final num fareNum = _resolveDisplayFare(state.bookingResponse, baseFare);
 
     final activeCharges = state.charges ?? ChargesCache.instance.charges;
     final taxConfig = activeCharges?.chargesLimits.taxConfig;
@@ -248,22 +252,8 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           builder: (context, state) {
             final baseFare = state.request.estimatedFare?.round() ?? 0;
             final responseData = state.bookingResponse;
-            final displayFare =
-                responseData?['totalAmount'] ??
-                responseData?['price'] ??
-                (responseData?['data'] is Map
-                    ? responseData!['data']['totalAmount']
-                    : null) ??
-                (responseData?['data'] is Map
-                    ? responseData!['data']['price']
-                    : null) ??
-                (responseData?['booking'] is Map
-                    ? responseData!['booking']['totalAmount']
-                    : null) ??
-                (responseData?['booking'] is Map
-                    ? responseData!['booking']['price']
-                    : null) ??
-                baseFare;
+            final displayFare = _resolveDisplayFare(responseData, baseFare);
+            final num fareNum = displayFare;
 
             final bool isLocal = !state.request.isOutstation;
             final bool isOneWay = !state.request.tripType
@@ -274,10 +264,6 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                 state.request.isOutstation && isOneWay;
             final bool isOutstationRoundTrip =
                 state.request.isOutstation && !isOneWay;
-
-            final num fareNum = (displayFare is num)
-                ? displayFare
-                : (num.tryParse(displayFare.toString()) ?? 0);
 
             final activeCharges =
                 state.charges ?? ChargesCache.instance.charges;

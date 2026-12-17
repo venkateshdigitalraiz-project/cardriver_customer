@@ -78,8 +78,7 @@ class _MyBookingsPageView extends StatefulWidget {
   State<_MyBookingsPageView> createState() => _MyBookingsPageViewState();
 }
 
-class _MyBookingsPageViewState extends State<_MyBookingsPageView>
-    with SingleTickerProviderStateMixin {
+class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
   static const List<_BookingStatusTab> _statusTabs = [
     _BookingStatusTab(label: 'All', apiStatus: ''),
     _BookingStatusTab(label: 'Pending', apiStatus: 'pending'),
@@ -90,7 +89,6 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
     _BookingStatusTab(label: 'Cancelled', apiStatus: 'cancelled'),
   ];
 
-  late final TabController _tabController;
   int _selectedTabIndex = 0;
   StreamSubscription<TripCompletedSocketData>? _tripCompletedSub;
   StreamSubscription<BookingStatusUpdatedSocketData>? _bookingStatusSub;
@@ -101,7 +99,6 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _statusTabs.length, vsync: this);
     CustomerSocketService().connect();
     _tripCompletedSub = CustomerSocketService().onTripCompleted.listen((data) {
       debugPrint(
@@ -176,10 +173,74 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
 
   @override
   void dispose() {
-    _tabController.dispose();
     _tripCompletedSub?.cancel();
     _bookingStatusSub?.cancel();
     super.dispose();
+  }
+
+  Widget _buildFilterChipsRow() {
+    return Container(
+      width: double.infinity,
+      color: AppColors.backgroundLight,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          children: List.generate(_statusTabs.length, (index) {
+            final tab = _statusTabs[index];
+            final isSelected = _selectedTabIndex == index;
+
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _onTabSelected(index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary
+                        : AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.borderLight,
+                    ),
+                    boxShadow: isSelected
+                        ? [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.25),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Text(
+                    tab.label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? AppColors.textPrimaryLight
+                          : AppColors.textSecondaryLight,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
   }
 
   @override
@@ -187,80 +248,35 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView>
     final scaffold = Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
-        backgroundColor: AppColors.surfaceDark,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.black),
         elevation: 0,
         title: const Text(
           'My Bookings',
           style: TextStyle(
-            color: AppColors.textPrimaryDark,
+            color: Colors.black,
             fontWeight: FontWeight.bold,
-            fontSize: 18,
+            fontSize: 20,
           ),
         ),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.refresh_rounded,
-              color: AppColors.textPrimaryDark,
-            ),
-            tooltip: 'Refresh',
-            onPressed: () {
-              context.read<MyBookingsBloc>().add(
-                RefreshMyBookings(
-                  status: _currentTab.apiStatus,
-                  startDate: '',
-                  endDate: '',
-                  search: '',
-                ),
-              );
-            },
-          ),
-        ],
+
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(54),
-          child: Container(
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceLight,
-              border: Border(
-                top: BorderSide(color: AppColors.dividerLight, width: 1),
-                bottom: BorderSide(color: AppColors.dividerLight, width: 1),
-              ),
-            ),
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              onTap: _onTabSelected,
-              indicator: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              indicatorSize: TabBarIndicatorSize.tab,
-              labelColor: AppColors.textPrimaryLight,
-              unselectedLabelColor: AppColors.textSecondaryLight,
-              labelStyle: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 13,
-              ),
-              labelPadding: const EdgeInsets.symmetric(horizontal: 14),
-              dividerColor: Colors.transparent,
-              tabs: _statusTabs
-                  .map((t) => Tab(height: 36, text: t.label))
-                  .toList(),
-            ),
-          ),
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppColors.dividerLight, height: 1),
         ),
       ),
-      body: _BookingsList(
-        type: _currentTab.label,
-        apiStatus: _currentTab.apiStatus,
+      body: Column(
+        children: [
+          _buildFilterChipsRow(),
+          Expanded(
+            child: _BookingsList(
+              type: _currentTab.label,
+              apiStatus: _currentTab.apiStatus,
+            ),
+          ),
+        ],
       ),
     );
 
@@ -440,18 +456,10 @@ class _BookingsListState extends State<_BookingsList> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               itemCount:
-                  filteredBookings.length + (state.isLoadingMore ? 1 : 0) + 1,
+                  filteredBookings.length + (state.isLoadingMore ? 1 : 0),
               separatorBuilder: (context, index) => const SizedBox(height: 14),
               itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _buildHeaderSummary(
-                    filteredBookings.length,
-                    state.bookings.length,
-                  );
-                }
-
-                final itemIndex = index - 1;
-                if (itemIndex == filteredBookings.length) {
+                if (index == filteredBookings.length) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16.0),
                     child: Center(
@@ -462,7 +470,7 @@ class _BookingsListState extends State<_BookingsList> {
                   );
                 }
 
-                final booking = filteredBookings[itemIndex];
+                final booking = filteredBookings[index];
                 return _buildBookingCard(context, booking);
               },
             ),
@@ -580,71 +588,6 @@ class _BookingsListState extends State<_BookingsList> {
               textStyle: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderSummary(int filteredCount, int totalCount) {
-    final isAll = widget.type.toLowerCase() == 'all';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  isAll
-                      ? Icons.format_list_bulleted_rounded
-                      : Icons.filter_list_rounded,
-                  size: 16,
-                  color: const Color(0xFF9E6E00),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                isAll ? 'All Bookings History' : '${widget.type} Bookings',
-                style: AppTypography.titleMedium.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  color: const Color(0xFF0F172A),
-                ),
-              ),
-            ],
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              isAll ? '$totalCount Total' : '$filteredCount of $totalCount',
-              style: AppTypography.labelSmall.copyWith(
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF9E6E00),
               ),
             ),
           ),

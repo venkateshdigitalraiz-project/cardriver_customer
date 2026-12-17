@@ -444,9 +444,47 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
           ? request.durationHours
           : 1;
 
+      final String apiPaymentMethod =
+          request.paymentMethod.toLowerCase() == 'razorpay' ||
+                  request.paymentMethod.toLowerCase() == 'online'
+              ? 'online'
+              : 'cash';
+
+      final activeCharges = state.charges ?? ChargesCache.instance.charges;
+      final double baseAmount =
+          (request.estimatedFare != null && request.estimatedFare! > 0)
+              ? request.estimatedFare!
+              : _calculateFare(
+                  request: request,
+                  charges: activeCharges,
+                ).customerFare;
+      final taxConfig = activeCharges?.chargesLimits.taxConfig;
+      final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? true;
+      final double gstPct = gstEnabled
+          ? (taxConfig?.driverBookingGstPercentage ?? 5.0)
+          : 0.0;
+      final double taxAmount = gstEnabled ? baseAmount * (gstPct / 100.0) : 0.0;
+      final double mainPrice = baseAmount + taxAmount;
+      final outstationCharge = tripType == 'one_way'
+          ? activeCharges?.outstation.oneWay
+          : activeCharges?.outstation.roundTrip;
+      final double rawDiscountPct = outstationCharge?.discountPercentage ?? 0.0;
+      final bool showOutstationDiscount =
+          isOutstation && duration > 1 && rawDiscountPct > 0;
+      final double discountAmount = showOutstationDiscount
+          ? (mainPrice * (rawDiscountPct / 100.0)).clamp(0.0, mainPrice)
+          : 0.0;
+      final double totalAmount = (mainPrice - discountAmount).clamp(
+        0.0,
+        mainPrice,
+      );
+
       final Map<String, dynamic> payload = {
         "serviceType": serviceType,
         "tripType": tripType,
+        "paymentMethod": apiPaymentMethod,
+        if (baseAmount > 0) "baseAmount": baseAmount.round(),
+        if (totalAmount > 0) "totalAmount": totalAmount.round(),
         "scheduledStartTime": scheduledStartTimeUtc,
         if (isOutstation) ...{
           "durationDays": duration,
@@ -501,13 +539,15 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
       await StopoverLocalDataSource().clearStopovers();
 
       // Extract booking details if returned to update estimated fare
-      double? finalFare = request.estimatedFare;
+      double? finalFare = baseAmount > 0 ? baseAmount : request.estimatedFare;
       final bookingData = response['booking'] ?? response['data'];
       if (bookingData is Map<String, dynamic>) {
-        if (bookingData['totalAmount'] is num) {
-          finalFare = (bookingData['totalAmount'] as num).toDouble();
-        } else if (bookingData['baseAmount'] is num) {
-          finalFare = (bookingData['baseAmount'] as num).toDouble();
+        final serverTotal = bookingData['totalAmount'];
+        final serverBase = bookingData['baseAmount'];
+        if (serverTotal is num && serverTotal > 0) {
+          finalFare = serverTotal.toDouble();
+        } else if (serverBase is num && serverBase > 0) {
+          finalFare = serverBase.toDouble();
         }
       }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'package:go_router/go_router.dart';
@@ -92,10 +93,6 @@ class _HomePageView extends StatelessWidget {
               // "Suggestions" Carousel
               _buildSuggestionsSection(context),
               const SizedBox(height: 32),
-
-              // Ongoing Rides Section
-              _buildOngoingRides(context),
-              const SizedBox(height: 40),
             ],
           ),
         ),
@@ -365,43 +362,59 @@ class _HomePageView extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             // Attached Local and Outstation Cards
-            Row(
-              children: [
-                // Local Card
-                Expanded(
-                  child: _buildServiceOptionCard(
-                    context: context,
-                    title: 'Local',
-                    subtitle: 'Within city • From ₹350',
-                    icon: Icons.directions_car_filled_rounded,
-                    primaryColor: const Color(0xFF266475),
-                    bgColor: const Color(0xFFF2F8F9),
-                    imagePath: 'assets/images/local.png',
-                    onTap: () {
-                      context.push(AppRoutes.bookingWizard, extra: 'Local');
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Outstation Card
-                Expanded(
-                  child: _buildServiceOptionCard(
-                    context: context,
-                    title: 'Outstation',
-                    subtitle: 'Intercity • From ₹1000',
-                    icon: Icons.alt_route_rounded,
-                    primaryColor: const Color(0xFFE65100),
-                    bgColor: const Color(0xFFFFF3E0),
-                    imagePath: 'assets/images/outstation.png',
-                    onTap: () {
-                      context.push(
-                        AppRoutes.bookingWizard,
-                        extra: 'Outstation',
-                      );
-                    },
-                  ),
-                ),
-              ],
+            Builder(
+              builder: (context) {
+                final charges = ChargesCache.instance.charges;
+                final localPrice =
+                    charges?.local.oneWay.morningHours.customerPrice ?? 0;
+                final outstationPrice =
+                    charges?.outstation.oneWay.customerPrice ?? 0;
+                return Row(
+                  children: [
+                    // Local Card
+                    Expanded(
+                      child: _buildServiceOptionCard(
+                        context: context,
+                        title: 'Local',
+                        subtitle: localPrice > 0
+                            ? 'Within city • From ₹${localPrice.round()}'
+                            : 'Within city • Hourly driver',
+                        icon: Icons.directions_car_filled_rounded,
+                        primaryColor: const Color(0xFF266475),
+                        bgColor: const Color(0xFFF2F8F9),
+                        imagePath: 'assets/images/local.png',
+                        onTap: () {
+                          context.push(
+                            AppRoutes.bookingWizard,
+                            extra: 'Local',
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Outstation Card
+                    Expanded(
+                      child: _buildServiceOptionCard(
+                        context: context,
+                        title: 'Outstation',
+                        subtitle: outstationPrice > 0
+                            ? 'Intercity • From ₹${outstationPrice.round()}'
+                            : 'Intercity • Outstation driver',
+                        icon: Icons.alt_route_rounded,
+                        primaryColor: const Color(0xFFE65100),
+                        bgColor: const Color(0xFFFFF3E0),
+                        imagePath: 'assets/images/outstation.png',
+                        onTap: () {
+                          context.push(
+                            AppRoutes.bookingWizard,
+                            extra: 'Outstation',
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -572,8 +585,10 @@ class _HomePageView extends StatelessWidget {
                             const SizedBox(height: 3),
                             Text(
                               hasBooking
-                                  ? 'Royals Wedding Gala • View details'
-                                  : 'Weddings & events • From ₹11,800',
+                                  ? '${(bookingData?.eventName.isNotEmpty ?? false) ? bookingData!.eventName : "Valet Event"} • View details'
+                                  : ((ChargesCache.instance.charges?.valletparking.customerPrice ?? 0) > 0
+                                      ? 'Weddings & events • From ₹${ChargesCache.instance.charges!.valletparking.customerPrice.round()}'
+                                      : 'Weddings & corporate events'),
                               style: AppTypography.bodySmall.copyWith(
                                 color: Colors.black54,
                                 fontSize: 12,
@@ -780,17 +795,36 @@ class _HomePageView extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              hasJob
-                                  ? '${jobData?.jobTitle ?? "Job Requirement"} • Active'
-                                  : 'Permanent or monthly driver • From ₹18,000/mo',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: Colors.black54,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            Builder(
+                              builder: (context) {
+                                final jobs = ChargesCache
+                                        .instance
+                                        .charges
+                                        ?.permanentJobs ??
+                                    const [];
+                                int minSalary = 0;
+                                for (final job in jobs) {
+                                  if (job.monthlySalary > 0 &&
+                                      (minSalary == 0 ||
+                                          job.monthlySalary < minSalary)) {
+                                    minSalary = job.monthlySalary;
+                                  }
+                                }
+                                return Text(
+                                  hasJob
+                                      ? '${jobData?.jobTitle ?? "Job Requirement"} • Active'
+                                      : (minSalary > 0
+                                          ? 'Permanent or monthly driver • From ₹$minSalary/mo'
+                                          : 'Permanent or monthly driver'),
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: Colors.black54,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -1233,197 +1267,6 @@ class _HomePageView extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildOngoingRides(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Ongoing Rides',
-                style: AppTypography.titleLarge.copyWith(
-                  fontWeight: FontWeight.w900,
-                  color: Colors.black87,
-                ),
-              ),
-              Text(
-                'See all',
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0277BD),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            text: 'Total: ',
-                            style: AppTypography.labelLarge.copyWith(
-                              color: Colors.black54,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '₹600',
-                                style: AppTypography.titleLarge.copyWith(
-                                  color: Colors.black87,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Trip is now live',
-                          style: AppTypography.labelMedium.copyWith(
-                            color: const Color(0xFF0277BD),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          '06 Oct, 04:20 pm',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: Colors.black38,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF5F7FA),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.grey.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: const Column(
-                        children: [
-                          Icon(
-                            Icons.directions_car,
-                            color: Color(0xFF1976D2),
-                            size: 28,
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Sedan',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE0F7FA), // Light cyan
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Ongoing',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: const Color(0xFF006064),
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Divider(height: 1),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.person_outline,
-                          size: 16,
-                          color: Colors.black54,
-                        ),
-                        const SizedBox(width: 6),
-                        Text('In-city', style: AppTypography.labelSmall),
-                      ],
-                    ),
-                    Container(
-                      width: 1,
-                      height: 16,
-                      color: Colors.grey.shade300,
-                    ),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time,
-                          size: 16,
-                          color: Colors.redAccent,
-                        ),
-                        const SizedBox(width: 6),
-                        Text('4h 30m', style: AppTypography.labelSmall),
-                      ],
-                    ),
-                    Container(
-                      width: 1,
-                      height: 16,
-                      color: Colors.grey.shade300,
-                    ),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.swap_horiz,
-                          size: 16,
-                          color: Colors.green,
-                        ),
-                        const SizedBox(width: 6),
-                        Text('One-way', style: AppTypography.labelSmall),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

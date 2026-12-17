@@ -439,28 +439,6 @@ class ProfileView extends StatelessWidget {
     );
   }
 
-  Widget _buildRatingFeedbackCard(BuildContext context) {
-    return _buildPremiumMenuItem(
-      title: 'Rate Driver & Trip',
-      subtitle:
-          'Help maintain top-tier service quality by reviewing your driver',
-      icon: Icons.star_rounded,
-      iconBgColor: const Color(0xFFFEF3C7),
-      iconColor: const Color(0xFFD97706),
-      onTap: () {
-        context.pushNamed(
-          AppRouteNames.rateTrip,
-          extra: {
-            'bookingId': '',
-            'driverName': 'Assigned Driver',
-            'vehicleInfo': 'Verified Professional Driver',
-            'tripInfo': 'Recent Trip Experience',
-          },
-        );
-      },
-    );
-  }
-
   Widget _buildReferAndEarnCard(BuildContext context) {
     return _buildPremiumMenuItem(
       title: 'Refer & Earn',
