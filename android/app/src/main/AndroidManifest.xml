@@ -20,7 +20,7 @@
         android:required="true"/>
 
     <application
-        android:label="cardriver_customer"
+        android:label="Drivonix"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"

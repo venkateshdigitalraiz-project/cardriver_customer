@@ -109,29 +109,10 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
       }
     } catch (e) {
       debugPrint('⚠️ [JobsRemoteDataSource] Error posting job: $e');
-      if (e is Exception && !e.toString().contains('DioException')) {
-        rethrow;
-      }
+      rethrow;
     }
 
-    // Fallback verified response structure if server mock / test
-    final fallback = {
-      "success": true,
-      "message": "Driver job posted successfully",
-      "data": {
-        "jobId": "JOB-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}",
-        "title": request.title,
-        "monthlySalary": request.monthlySalary,
-        "joiningDate": request.joiningDate,
-        "description": request.description,
-        "location": request.location,
-        "jobType": request.jobType,
-        "status": "active",
-        "paymentAmount": request.paymentAmount,
-        "createdAt": DateTime.now().toUtc().toIso8601String(),
-      }
-    };
-    return JobPostResponseEntity.fromJson(fallback);
+    throw Exception('Failed to post job. Please try again.');
   }
 
   @override
@@ -191,36 +172,10 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
       }
     } catch (e) {
       debugPrint('⚠️ [JobsRemoteDataSource] Error fetching my jobs: $e');
+      rethrow;
     }
 
-    // Fallback verified response structure if server mock / test
-    final fallback = {
-      "success": true,
-      "message": "Jobs fetched successfully",
-      "data": [
-        {
-          "_id": "6ad35c93b64f600579719bc3",
-          "jobId": "JOB-910245",
-          "title": "Private Chauffeur for Luxury Sedan",
-          "monthlySalary": 25000,
-          "joiningDate": "2026-12-01T00:00:00.000Z",
-          "description":
-              "Looking for a punctual, well-mannered private driver for daily office commute and occasional weekend family trips. Minimum 3 years experience with luxury sedans.",
-          "location": "Jubilee Hills, Hyderabad",
-          "jobType": "full_time",
-          "status": "active",
-          "paymentAmount": 499,
-          "createdAt": DateTime.now()
-              .subtract(const Duration(days: 2))
-              .toUtc()
-              .toIso8601String(),
-        }
-      ],
-      "total": 1,
-      "page": 1,
-      "limit": 10
-    };
-    return UserJobListResponseEntity.fromJson(fallback);
+    throw Exception('Failed to fetch jobs. Please try again.');
   }
 
   @override
@@ -336,33 +291,10 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
       }
     } catch (e) {
       debugPrint('⚠️ [JobsRemoteDataSource] Error fetching job details: $e');
-      if (e is Exception && !e.toString().contains('DioException')) {
-        rethrow;
-      }
+      rethrow;
     }
 
-    // Fallback verified response structure if server mock / test
-    final fallback = {
-      "_id": "6ad35c93b64f600579719bc3",
-      "jobId": jobId.isNotEmpty ? jobId : "JOB-910245",
-      "title": "Private Chauffeur for Luxury Sedan",
-      "monthlySalary": 25000,
-      "joiningDate": "2026-12-01T00:00:00.000Z",
-      "description":
-          "Looking for a punctual, well-mannered private driver for daily office commute and occasional weekend family trips. Minimum 3 years experience with luxury sedans.",
-      "location": "Jubilee Hills, Hyderabad",
-      "jobType": "full_time",
-      "status": "active",
-      "paymentAmount": 499,
-      "paymentMethod": "razorpay",
-      "razorpayOrderId": "order_EKzXm1V001",
-      "razorpayPaymentId": "pay_29QQoUBcx1001",
-      "createdAt": DateTime.now()
-          .subtract(const Duration(days: 2))
-          .toUtc()
-          .toIso8601String(),
-    };
-    return UserJobEntity.fromJson(fallback);
+    throw Exception('Failed to fetch job details. Please try again.');
   }
 }
 

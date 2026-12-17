@@ -67,9 +67,20 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
   int? _selectedTotalHours;
   int? _minMonthlySalary;
   String _selectedPaymentMethod = 'razorpay';
-  final double _paymentFee = 499.0;
   bool _isAwaitingRazorpay = false;
   bool _razorpayCompleted = false;
+
+  double get _paymentFee {
+    final blocFee = context.read<PostJobBloc>().state.jobPostingFee;
+    if (blocFee > 0) return blocFee;
+    return ChargesCache
+            .instance
+            .charges
+            ?.chargesLimits
+            .jobPostingConfig
+            .postingFee ??
+        0.0;
+  }
 
   final Map<String, String> _jobTypeLabels = {
     'full_time': 'Full Time',

@@ -40,7 +40,7 @@ class JobPostDataEntity extends Equatable {
       location: json['location']?.toString() ?? '',
       jobType: json['jobType']?.toString() ?? 'full_time',
       status: json['status']?.toString() ?? 'active',
-      paymentAmount: (json['paymentAmount'] as num?)?.toDouble() ?? 499.0,
+      paymentAmount: (json['paymentAmount'] as num?)?.toDouble() ?? 0.0,
       createdAt: json['createdAt']?.toString(),
     );
   }

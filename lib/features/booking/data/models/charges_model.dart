@@ -302,6 +302,7 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
     super.driverReferConfig,
     super.rejectionConfig,
     super.taxConfig,
+    super.jobPostingConfig,
   });
 
   factory ChargesLimitsModel.fromJson(Map<String, dynamic> json) {
@@ -309,6 +310,7 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
     final driverRefer = json['driverReferConfig'];
     final rejection = json['rejectionConfig'];
     final tax = json['taxConfig'];
+    final jobPosting = json['jobPostingConfig'];
 
     return ChargesLimitsModel(
       id: json['_id']?.toString() ?? '',
@@ -330,6 +332,24 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
       taxConfig: tax is Map
           ? TaxConfigModel.fromJson(Map<String, dynamic>.from(tax))
           : const TaxConfigEntity(),
+      jobPostingConfig: jobPosting is Map
+          ? JobPostingConfigModel.fromJson(
+              Map<String, dynamic>.from(jobPosting),
+            )
+          : const JobPostingConfigEntity(),
+    );
+  }
+}
+
+class JobPostingConfigModel extends JobPostingConfigEntity {
+  const JobPostingConfigModel({super.postingFee});
+
+  factory JobPostingConfigModel.fromJson(Map<String, dynamic> json) {
+    final raw = json['postingFee'];
+    return JobPostingConfigModel(
+      postingFee: raw is num
+          ? raw.toDouble()
+          : (double.tryParse(raw?.toString() ?? '') ?? 0.0),
     );
   }
 }

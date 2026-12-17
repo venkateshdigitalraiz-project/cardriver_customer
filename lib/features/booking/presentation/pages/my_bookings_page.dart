@@ -65,6 +65,13 @@ class MyBookingsPage extends StatelessWidget {
   }
 }
 
+class _BookingStatusTab {
+  final String label;
+  final String apiStatus;
+
+  const _BookingStatusTab({required this.label, required this.apiStatus});
+}
+
 class _MyBookingsPageView extends StatefulWidget {
   const _MyBookingsPageView();
 
@@ -72,14 +79,30 @@ class _MyBookingsPageView extends StatefulWidget {
   State<_MyBookingsPageView> createState() => _MyBookingsPageViewState();
 }
 
-class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
+class _MyBookingsPageViewState extends State<_MyBookingsPageView>
+    with SingleTickerProviderStateMixin {
+  static const List<_BookingStatusTab> _statusTabs = [
+    _BookingStatusTab(label: 'All', apiStatus: ''),
+    _BookingStatusTab(label: 'Pending', apiStatus: 'pending'),
+    _BookingStatusTab(label: 'Assigned', apiStatus: 'driver_assigned'),
+    _BookingStatusTab(label: 'Reached', apiStatus: 'reached'),
+    _BookingStatusTab(label: 'Trip Started', apiStatus: 'trip_started'),
+    _BookingStatusTab(label: 'Completed', apiStatus: 'trip_completed'),
+    _BookingStatusTab(label: 'Cancelled', apiStatus: 'cancelled'),
+  ];
+
+  late final TabController _tabController;
+  int _selectedTabIndex = 0;
   StreamSubscription<TripCompletedSocketData>? _tripCompletedSub;
   StreamSubscription<BookingStatusUpdatedSocketData>? _bookingStatusSub;
   final Set<String> _shownCompletedTripIds = <String>{};
 
+  _BookingStatusTab get _currentTab => _statusTabs[_selectedTabIndex];
+
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: _statusTabs.length, vsync: this);
     CustomerSocketService().connect();
     _tripCompletedSub = CustomerSocketService().onTripCompleted.listen((data) {
       debugPrint(
@@ -102,9 +125,9 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
         _shownCompletedTripIds.add(data.bookingId);
       }
       context.read<MyBookingsBloc>().add(
-        const RefreshMyBookings(
+        RefreshMyBookings(
           limit: 5,
-          status: '',
+          status: _currentTab.apiStatus,
           startDate: '',
           endDate: '',
           search: '',
@@ -124,9 +147,9 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
       );
       if (!mounted) return;
       context.read<MyBookingsBloc>().add(
-        const RefreshMyBookings(
+        RefreshMyBookings(
           limit: 5,
-          status: '',
+          status: _currentTab.apiStatus,
           startDate: '',
           endDate: '',
           search: '',
@@ -135,8 +158,26 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
     });
   }
 
+  void _onTabSelected(int index) {
+    if (_selectedTabIndex == index) return;
+    setState(() {
+      _selectedTabIndex = index;
+    });
+    context.read<MyBookingsBloc>().add(
+      LoadMyBookings(
+        page: 1,
+        limit: 5,
+        status: _statusTabs[index].apiStatus,
+        startDate: '',
+        endDate: '',
+        search: '',
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _tabController.dispose();
     _tripCompletedSub?.cancel();
     _bookingStatusSub?.cancel();
     super.dispose();
@@ -164,8 +205,8 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
             tooltip: 'Refresh',
             onPressed: () {
               context.read<MyBookingsBloc>().add(
-                const RefreshMyBookings(
-                  status: '',
+                RefreshMyBookings(
+                  status: _currentTab.apiStatus,
                   startDate: '',
                   endDate: '',
                   search: '',
@@ -174,8 +215,47 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
             },
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48),
+          child: Container(
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: TabBar(
+              controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              onTap: _onTabSelected,
+              indicatorColor: AppColors.primary,
+              indicatorWeight: 3,
+              labelColor: AppColors.primary,
+              unselectedLabelColor: Colors.grey.shade400,
+              labelStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+              unselectedLabelStyle: const TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 13,
+              ),
+              dividerColor: Colors.transparent,
+              tabs: _statusTabs
+                  .map((t) => Tab(text: t.label))
+                  .toList(),
+            ),
+          ),
+        ),
       ),
-      body: const _BookingsList(type: 'All'),
+      body: _BookingsList(
+        type: _currentTab.label,
+        apiStatus: _currentTab.apiStatus,
+      ),
     );
 
     try {
@@ -186,8 +266,8 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
         listener: (context, navState) {
           if (navState.tabIndex == 1) {
             context.read<MyBookingsBloc>().add(
-              const RefreshMyBookings(
-                status: '',
+              RefreshMyBookings(
+                status: _currentTab.apiStatus,
                 startDate: '',
                 endDate: '',
                 search: '',
@@ -205,8 +285,9 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
 
 class _BookingsList extends StatefulWidget {
   final String type;
+  final String apiStatus;
 
-  const _BookingsList({required this.type});
+  const _BookingsList({required this.type, required this.apiStatus});
 
   @override
   State<_BookingsList> createState() => _BookingsListState();
@@ -283,10 +364,10 @@ class _BookingsListState extends State<_BookingsList> {
                   ElevatedButton.icon(
                     onPressed: () {
                       context.read<MyBookingsBloc>().add(
-                        const LoadMyBookings(
+                        LoadMyBookings(
                           page: 1,
                           limit: 5,
-                          status: '',
+                          status: widget.apiStatus,
                           startDate: '',
                           endDate: '',
                           search: '',
@@ -310,15 +391,15 @@ class _BookingsListState extends State<_BookingsList> {
         }
 
         if (state is MyBookingsLoaded) {
-          final filteredBookings = state.getBookingsForType(widget.type);
+          final filteredBookings = state.bookings;
 
           if (filteredBookings.isEmpty) {
             return RefreshIndicator(
               color: AppColors.primary,
               onRefresh: () async {
                 context.read<MyBookingsBloc>().add(
-                  const RefreshMyBookings(
-                    status: '',
+                  RefreshMyBookings(
+                    status: widget.apiStatus,
                     startDate: '',
                     endDate: '',
                     search: '',
@@ -340,8 +421,8 @@ class _BookingsListState extends State<_BookingsList> {
             color: AppColors.primary,
             onRefresh: () async {
               context.read<MyBookingsBloc>().add(
-                const RefreshMyBookings(
-                  status: '',
+                RefreshMyBookings(
+                  status: widget.apiStatus,
                   startDate: '',
                   endDate: '',
                   search: '',
@@ -388,9 +469,13 @@ class _BookingsListState extends State<_BookingsList> {
   }
 
   Widget _buildEmptyState(BuildContext context, String type) {
-    final isAll = type.toLowerCase() == 'all';
-    final isUpcoming = type.toLowerCase() == 'upcoming';
-    final isCompleted = type.toLowerCase() == 'completed';
+    final normalized = type.toLowerCase();
+    final isAll = normalized == 'all';
+    final isPending = normalized == 'pending';
+    final isAssigned = normalized == 'assigned';
+    final isReached = normalized == 'reached';
+    final isTripStarted = normalized == 'trip started';
+    final isCompleted = normalized == 'completed';
 
     IconData emptyIcon;
     String title;
@@ -401,11 +486,22 @@ class _BookingsListState extends State<_BookingsList> {
       title = 'No Bookings Found';
       subtitle =
           'You haven\'t made any driver bookings yet. Need a professional driver? Book in seconds!';
-    } else if (isUpcoming) {
-      emptyIcon = Icons.schedule_outlined;
-      title = 'No Upcoming Trips';
-      subtitle =
-          'You don\'t have any rides scheduled right now. Plan your next trip with a trusted driver!';
+    } else if (isPending) {
+      emptyIcon = Icons.hourglass_top_rounded;
+      title = 'No Pending Bookings';
+      subtitle = 'You have no bookings waiting for driver assignment right now.';
+    } else if (isAssigned) {
+      emptyIcon = Icons.person_pin_circle_outlined;
+      title = 'No Assigned Bookings';
+      subtitle = 'Bookings with an assigned driver will appear here.';
+    } else if (isReached) {
+      emptyIcon = Icons.location_on_outlined;
+      title = 'No Reached Bookings';
+      subtitle = 'Bookings where the driver has reached pickup will appear here.';
+    } else if (isTripStarted) {
+      emptyIcon = Icons.directions_car_filled_outlined;
+      title = 'No Active Trips';
+      subtitle = 'Your ongoing trips currently in progress will appear here.';
     } else if (isCompleted) {
       emptyIcon = Icons.task_alt_rounded;
       title = 'No Completed Rides';
@@ -577,17 +673,20 @@ class _BookingsListState extends State<_BookingsList> {
         : booking.id.toUpperCase();
 
     return Material(
-      color: Colors.white,
+      color: Color.alphaBlend(statusColor.withValues(alpha: 0.04), Colors.white),
       borderRadius: BorderRadius.circular(16),
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+          border: Border.all(
+            color: statusColor.withValues(alpha: 0.40),
+            width: 1.4,
+          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+              color: statusColor.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -598,16 +697,24 @@ class _BookingsListState extends State<_BookingsList> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Status Accent Strip
+              Container(
+                height: 4,
+                color: statusColor,
+              ),
               // Top Header Strip
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 10,
                 ),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF8FAFC),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.10),
                   border: Border(
-                    bottom: BorderSide(color: Color(0xFFEDF2F7), width: 1),
+                    bottom: BorderSide(
+                      color: statusColor.withValues(alpha: 0.20),
+                      width: 1,
+                    ),
                   ),
                 ),
                 child: Row(
@@ -1585,10 +1692,17 @@ class _BookingsListState extends State<_BookingsList> {
       case 'confirmed':
       case 'scheduled':
       case 'assigned':
+      case 'driver_assigned':
       case 'accepted':
         return const Color(0xFF2563EB); // Modern Blue
+      case 'reached':
+      case 'driver_arrived':
+      case 'arrived':
+        return const Color(0xFF7C3AED); // Deep Purple
       case 'in_progress':
       case 'in progress':
+      case 'trip_started':
+      case 'started':
         return const Color(0xFF0D9488); // Teal
       case 'pending':
         return const Color(0xFFD97706); // Amber
@@ -1611,10 +1725,17 @@ class _BookingsListState extends State<_BookingsList> {
       case 'confirmed':
       case 'scheduled':
       case 'assigned':
+      case 'driver_assigned':
       case 'accepted':
         return Icons.schedule_rounded;
+      case 'reached':
+      case 'driver_arrived':
+      case 'arrived':
+        return Icons.location_on_rounded;
       case 'in_progress':
       case 'in progress':
+      case 'trip_started':
+      case 'started':
         return Icons.directions_car_filled_rounded;
       case 'pending':
         return Icons.hourglass_top_rounded;

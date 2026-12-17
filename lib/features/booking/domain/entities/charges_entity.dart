@@ -217,6 +217,7 @@ class ChargesLimitsEntity extends Equatable {
   final DriverReferConfigEntity driverReferConfig;
   final RejectionConfigEntity rejectionConfig;
   final TaxConfigEntity taxConfig;
+  final JobPostingConfigEntity jobPostingConfig;
 
   const ChargesLimitsEntity({
     this.id = '',
@@ -224,6 +225,7 @@ class ChargesLimitsEntity extends Equatable {
     this.driverReferConfig = const DriverReferConfigEntity(),
     this.rejectionConfig = const RejectionConfigEntity(),
     this.taxConfig = const TaxConfigEntity(),
+    this.jobPostingConfig = const JobPostingConfigEntity(),
   });
 
   @override
@@ -233,7 +235,17 @@ class ChargesLimitsEntity extends Equatable {
     driverReferConfig,
     rejectionConfig,
     taxConfig,
+    jobPostingConfig,
   ];
+}
+
+class JobPostingConfigEntity extends Equatable {
+  final double postingFee;
+
+  const JobPostingConfigEntity({this.postingFee = 0.0});
+
+  @override
+  List<Object?> get props => [postingFee];
 }
 
 class UserReferConfigEntity extends Equatable {

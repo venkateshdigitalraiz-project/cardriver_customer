@@ -9,6 +9,7 @@ class PostJobState extends Equatable {
   final String? errorMessage;
   final JobPostResponseEntity? response;
   final List<PermanentJobChargeEntity> permanentJobs;
+  final double jobPostingFee;
   final bool isLoadingCharges;
 
   const PostJobState({
@@ -16,6 +17,7 @@ class PostJobState extends Equatable {
     this.errorMessage,
     this.response,
     this.permanentJobs = const [],
+    this.jobPostingFee = 0.0,
     this.isLoadingCharges = false,
   });
 
@@ -28,6 +30,7 @@ class PostJobState extends Equatable {
     String? errorMessage,
     JobPostResponseEntity? response,
     List<PermanentJobChargeEntity>? permanentJobs,
+    double? jobPostingFee,
     bool? isLoadingCharges,
     bool clearError = false,
     bool clearResponse = false,
@@ -37,6 +40,7 @@ class PostJobState extends Equatable {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       response: clearResponse ? null : (response ?? this.response),
       permanentJobs: permanentJobs ?? this.permanentJobs,
+      jobPostingFee: jobPostingFee ?? this.jobPostingFee,
       isLoadingCharges: isLoadingCharges ?? this.isLoadingCharges,
     );
   }
@@ -47,6 +51,7 @@ class PostJobState extends Equatable {
         errorMessage,
         response,
         permanentJobs,
+        jobPostingFee,
         isLoadingCharges,
       ];
 }

@@ -14,6 +14,14 @@ class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
         PostJobState(
           permanentJobs:
               ChargesCache.instance.charges?.permanentJobs ?? const [],
+          jobPostingFee:
+              ChargesCache
+                  .instance
+                  .charges
+                  ?.chargesLimits
+                  .jobPostingConfig
+                  .postingFee ??
+              0.0,
         ),
       ) {
     on<LoadJobChargesEvent>(_onLoadJobCharges);
@@ -33,6 +41,7 @@ class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
         state.copyWith(
           isLoadingCharges: false,
           permanentJobs: charges.permanentJobs,
+          jobPostingFee: charges.chargesLimits.jobPostingConfig.postingFee,
         ),
       );
     } catch (e) {
