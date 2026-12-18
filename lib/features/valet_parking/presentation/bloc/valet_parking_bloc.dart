@@ -41,7 +41,8 @@ class ValetParkingBloc extends Bloc<ValetParkingEvent, ValetParkingState> {
     LoadValetParkingData event,
     Emitter<ValetParkingState> emit,
   ) async {
-    final statusFilter = event.status ?? (event.refresh ? state.selectedStatusFilter : 'all');
+    final statusFilter =
+        event.status ?? (event.refresh ? state.selectedStatusFilter : 'all');
 
     emit(state.copyWith(
       status: ValetParkingStatus.loading,
@@ -51,20 +52,30 @@ class ValetParkingBloc extends Bloc<ValetParkingEvent, ValetParkingState> {
     ));
 
     try {
-      final effectiveStatus = (statusFilter != 'all' && statusFilter.isNotEmpty) ? statusFilter : null;
+      final effectiveStatus =
+          (statusFilter == 'all' || statusFilter.trim().isEmpty)
+              ? ''
+              : statusFilter.trim().toLowerCase();
       if (!ChargesCache.instance.hasData && getChargesUseCase != null) {
         try {
           await getChargesUseCase!();
         } catch (_) {}
       }
-      final bookings = await getValetBookingsUseCase(status: effectiveStatus);
-      final locations = await getValetLocationsUseCase(query: state.searchQuery);
-      final activeTickets = await getActiveValetTicketsUseCase();
+
+      final minDelay = Future<void>.delayed(const Duration(seconds: 1));
+      final bookingsFuture = getValetBookingsUseCase(status: effectiveStatus);
+      final locationsFuture = getValetLocationsUseCase(query: state.searchQuery);
+      final activeTicketsFuture = getActiveValetTicketsUseCase();
+
+      await minDelay;
+      final bookings = await bookingsFuture;
+      final locations = await locationsFuture;
+      final activeTickets = await activeTicketsFuture;
 
       emit(state.copyWith(
         status: ValetParkingStatus.loaded,
         bookings: bookings,
-        filteredBookings: _filterBookings(bookings, statusFilter),
+        filteredBookings: bookings,
         locations: locations,
         filteredLocations: locations,
         activeTickets: activeTickets,
@@ -77,15 +88,14 @@ class ValetParkingBloc extends Bloc<ValetParkingEvent, ValetParkingState> {
     }
   }
 
-  void _onFilterValetBookingsByStatus(
+  Future<void> _onFilterValetBookingsByStatus(
     FilterValetBookingsByStatus event,
     Emitter<ValetParkingState> emit,
-  ) {
-    final filtered = _filterBookings(state.bookings, event.status);
-    emit(state.copyWith(
-      selectedStatusFilter: event.status,
-      filteredBookings: filtered,
-    ));
+  ) async {
+    await _onLoadValetParkingData(
+      LoadValetParkingData(refresh: true, status: event.status),
+      emit,
+    );
   }
 
   void _onSearchValetBookings(

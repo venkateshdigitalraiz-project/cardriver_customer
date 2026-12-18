@@ -586,8 +586,8 @@ class _HomePageView extends StatelessWidget {
                             Text(
                               hasBooking
                                   ? '${(bookingData?.eventName.isNotEmpty ?? false) ? bookingData!.eventName : "Valet Event"} • View details'
-                                  : ((ChargesCache.instance.charges?.valletparking.customerPrice ?? 0) > 0
-                                      ? 'Weddings & events • From ₹${ChargesCache.instance.charges!.valletparking.customerPrice.round()}'
+                                  : ((ChargesCache.instance.charges?.valetParking.customerPrice ?? 0) > 0
+                                      ? 'Weddings & events • From ₹${ChargesCache.instance.charges!.valetParking.customerPrice.round()}'
                                       : 'Weddings & corporate events'),
                               style: AppTypography.bodySmall.copyWith(
                                 color: Colors.black54,

@@ -18,6 +18,8 @@ class MyBookingsLoaded extends MyBookingsState {
   final bool isLoadingMore;
   final bool hasReachedMax;
   final String currentStatus;
+  final String? actionMessage;
+  final String? actionError;
 
   const MyBookingsLoaded(
     this.bookings, {
@@ -25,6 +27,8 @@ class MyBookingsLoaded extends MyBookingsState {
     this.isLoadingMore = false,
     this.hasReachedMax = false,
     this.currentStatus = '',
+    this.actionMessage,
+    this.actionError,
   });
 
   /// Total count of bookings loaded or from pagination
@@ -51,6 +55,9 @@ class MyBookingsLoaded extends MyBookingsState {
     bool? isLoadingMore,
     bool? hasReachedMax,
     String? currentStatus,
+    String? actionMessage,
+    String? actionError,
+    bool clearActionFeedback = false,
   }) {
     return MyBookingsLoaded(
       bookings ?? this.bookings,
@@ -58,6 +65,10 @@ class MyBookingsLoaded extends MyBookingsState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       hasReachedMax: hasReachedMax ?? this.hasReachedMax,
       currentStatus: currentStatus ?? this.currentStatus,
+      actionMessage:
+          clearActionFeedback ? null : (actionMessage ?? this.actionMessage),
+      actionError:
+          clearActionFeedback ? null : (actionError ?? this.actionError),
     );
   }
 
@@ -68,6 +79,8 @@ class MyBookingsLoaded extends MyBookingsState {
         isLoadingMore,
         hasReachedMax,
         currentStatus,
+        actionMessage,
+        actionError,
       ];
 }
 

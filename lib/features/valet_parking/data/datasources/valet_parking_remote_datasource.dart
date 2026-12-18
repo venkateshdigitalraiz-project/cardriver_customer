@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_logger.dart';
 import '../../../../core/storage/app_auth_storage.dart';
@@ -40,94 +38,6 @@ class ValetParkingRemoteDataSourceImpl implements ValetParkingRemoteDataSource {
     return await AppAuthStorage.getOrCollectCookie();
   }
 
-  // Pre-cached verified response data according to API spec
-  static final List<Map<String, dynamic>> _fallbackBookingsJson = [
-    {
-      "_id": "6ad0d8c25e54a6fb1e4ae328",
-      "bookingId": "VLT-167998",
-      "userId": "6ab6427b440da47e3ac83da3",
-      "eventName": "Annual Tech Gala & Awards Night",
-      "eventType": "corporate",
-      "eventDate": "2026-10-15T13:44:34.929Z",
-      "startTime": "18:30",
-      "endTime": "23:30",
-      "hours": 5,
-      "person": 2,
-      "location": {
-        "type": "Point",
-        "coordinates": [77.6412, 12.9716],
-        "address": "The Leela Palace, Old Airport Rd, Bengaluru",
-      },
-      "address": "The Leela Palace, Old Airport Rd, Bengaluru",
-      "venueName": "The Leela Palace Grand Ballroom",
-      "pricing": {
-        "customerPrice": 3500,
-        "driverPrice": 2800,
-        "taxAmount": 630,
-        "totalAmount": 4130,
-        "staffPayoutTotal": 2800,
-        "platformCommission": 700,
-      },
-      "assignedStaffIds": ["6ad0ca7c08eb31d1e722c809"],
-      "status": "completed",
-      "paymentStatus": "paid",
-      "paymentMethod": "online",
-      "specialInstructions":
-          "White-glove valet service for VIP dignitaries. Keep key tags labeled.",
-      "createdAt": "2026-10-15T13:44:34.944Z",
-      "updatedAt": "2026-10-16T13:20:28.046Z",
-      "__v": 2,
-      "adminNotes": "",
-      "cancellationReason": "",
-    },
-    {
-      "_id": "6ad0ad1bec6bb2dbe4eaba28",
-      "userId": "6ab6427b440da47e3ac83da3",
-      "eventName": "Royals Grand Wedding Gala 2026",
-      "eventType": "wedding",
-      "eventDate": "2026-11-20T18:00:00.000Z",
-      "startTime": "18:00",
-      "endTime": "23:00",
-      "hours": 5,
-      "person": 4,
-      "location": {
-        "type": "Point",
-        "coordinates": [77.6483, 12.9606],
-        "address":
-            "The Leela Palace, 23 HAL Old Airport Rd, Kodihalli, Bengaluru, Karnataka 560008",
-      },
-      "address":
-          "The Leela Palace, 23 HAL Old Airport Rd, Kodihalli, Bengaluru, Karnataka 560008",
-      "venueName": "The Leela Palace",
-      "pricing": {
-        "customerPrice": 10000,
-        "driverPrice": 2400,
-        "taxAmount": 1800,
-        "totalAmount": 11800,
-        "staffPayoutTotal": 2400,
-        "platformCommission": 7600,
-      },
-      "assignedStaffIds": [
-        "6ad0e2d008eb31d1e722c80b",
-        "6ad0ca7c08eb31d1e722c809",
-        "6ad0e0f408eb31d1e722c80a",
-      ],
-      "status": "in_progress",
-      "paymentStatus": "pending",
-      "paymentMethod": "online",
-      "specialInstructions":
-          "Guests will arrive in luxury sedans and SUVs. Please maintain uniform valet etiquette.",
-      "adminNotes": "",
-      "cancelledBy": null,
-      "cancellationReason": "",
-      "cancelledAt": null,
-      "bookingId": "VLT-785688",
-      "createdAt": "2026-10-15T10:38:19.686Z",
-      "updatedAt": "2026-10-15T14:35:03.563Z",
-      "__v": 3,
-    },
-  ];
-
   @override
   Future<List<ValetBookingModel>> getValetBookings({
     int page = 1,
@@ -147,12 +57,14 @@ class ValetParkingRemoteDataSourceImpl implements ValetParkingRemoteDataSource {
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
-    final queryParameters = <String, dynamic>{'page': page, 'limit': limit};
-    if (status != null &&
-        status.trim().isNotEmpty &&
-        status.trim().toLowerCase() != 'all') {
-      queryParameters['status'] = status.trim().toLowerCase();
-    }
+    final normalizedStatus = status?.trim().toLowerCase() ?? '';
+    final queryParameters = <String, dynamic>{
+      'page': page,
+      'limit': limit,
+      'status': (normalizedStatus.isEmpty || normalizedStatus == 'all')
+          ? ''
+          : normalizedStatus,
+    };
 
     final fullUrl = Uri.parse(ApiEndpoints.valetBooking)
         .replace(
@@ -175,57 +87,51 @@ class ValetParkingRemoteDataSourceImpl implements ValetParkingRemoteDataSource {
       '================================================================',
     );
 
-    try {
-      final response = await client.get(
-        ApiEndpoints.valetBooking,
-        queryParameters: queryParameters,
-        options: Options(
-          headers: headers,
-          sendTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 15),
-        ),
-      );
+    final response = await client.get(
+      ApiEndpoints.valetBooking,
+      queryParameters: queryParameters,
+      options: Options(
+        headers: headers,
+        sendTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 15),
+      ),
+    );
 
-      debugPrint(
-        '================================================================',
-      );
-      debugPrint(
-        '📥 [ValetParkingRemoteDataSource] Response Status: ${response.statusCode}',
-      );
-      debugPrint('📄 Data: ${response.data}');
-      debugPrint(
-        '================================================================',
-      );
+    debugPrint(
+      '================================================================',
+    );
+    debugPrint(
+      '📥 [ValetParkingRemoteDataSource] Response Status: ${response.statusCode}',
+    );
+    debugPrint('📄 Data: ${response.data}');
+    debugPrint(
+      '================================================================',
+    );
 
-      if (response.statusCode == 200 && response.data != null) {
-        final data = response.data;
-        if (data is Map<String, dynamic> && data['data'] is List) {
-          final list = data['data'] as List;
-          return list
-              .map(
-                (item) =>
-                    ValetBookingModel.fromJson(item as Map<String, dynamic>),
-              )
-              .toList();
-        } else if (data is List) {
-          return data
-              .map(
-                (item) =>
-                    ValetBookingModel.fromJson(item as Map<String, dynamic>),
-              )
-              .toList();
-        }
+    if (response.statusCode == 200 && response.data != null) {
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['data'] is List) {
+        final list = data['data'] as List;
+        return list
+            .map(
+              (item) =>
+                  ValetBookingModel.fromJson(item as Map<String, dynamic>),
+            )
+            .toList();
+      } else if (data is List) {
+        return data
+            .map(
+              (item) =>
+                  ValetBookingModel.fromJson(item as Map<String, dynamic>),
+            )
+            .toList();
       }
-    } catch (e) {
-      debugPrint(
-        '⚠️ Network fetch error on valetBooking API: $e. Falling back to cached dataset.',
-      );
+      return [];
     }
 
-    // Fallback to validated dataset to ensure offline/local stability
-    return _fallbackBookingsJson
-        .map((item) => ValetBookingModel.fromJson(item))
-        .toList();
+    throw Exception(
+      'Failed to load valet bookings (status: ${response.statusCode})',
+    );
   }
 
   // In-memory demo data for spots & tickets

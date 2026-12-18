@@ -51,7 +51,7 @@ class BookingRequestEntity extends Equatable {
     this.driverReturnOption,
     this.outstationNoteSelected = false,
     this.packageNote,
-    this.paymentMethod = 'cash',
+    this.paymentMethod = 'razorpay',
   });
 
   BookingRequestEntity copyWith({

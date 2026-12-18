@@ -236,16 +236,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseData = _parseResponseMap(response.data);
 
-        // 1. Check isRegistered first
-        final isRegistered = responseData['isRegistered'];
-        if (isRegistered == false || isRegistered?.toString().toLowerCase() == 'false') {
-          final msg = responseData['message']?.toString();
-          final userMsg = (msg != null && msg.trim().isNotEmpty) ? msg.trim() : 'User not registered';
-          debugPrint('⚠️ [verifyOtp] User not registered: $userMsg');
-          throw AuthFailure(userMsg);
-        }
-
-        // 2. Check success / status
+        // 1. Check success / status first
         final successVal = responseData['success'];
         final statusVal = responseData['status'];
         bool isSuccess = true;
@@ -264,64 +255,21 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           );
         }
 
-        // --- Extract and save the cookie & token upon successful verification ---
-        String tokenCookie = '';
-        String rawJwt = '';
-        final cookies = response.headers['set-cookie'];
-        if (cookies != null && cookies.isNotEmpty) {
-          for (var c in cookies) {
-            if (c.contains('user_token=')) {
-              tokenCookie = c.split(';').first.trim(); // e.g. user_token=<JWT_TOKEN>
-              rawJwt = tokenCookie.replaceFirst('user_token=', '').trim();
-              break;
-            } else if (c.contains('token=')) {
-              final val = c.split(';').first.trim();
-              rawJwt = val.replaceFirst('token=', '').trim();
-              tokenCookie = 'user_token=$rawJwt';
-              break;
-            }
-          }
-        }
-        
-        // Fallback: If Set-Cookie header is missing, check if token is in the JSON body
-        if (rawJwt.isEmpty) {
-          String? bodyToken = responseData['token']?.toString() ??
-              responseData['accessToken']?.toString() ??
-              responseData['jwt']?.toString();
-          if (bodyToken == null && responseData['data'] is Map) {
-            final dataMap = responseData['data'] as Map;
-            bodyToken = dataMap['token']?.toString() ??
-                dataMap['accessToken']?.toString() ??
-                dataMap['jwt']?.toString();
-          }
-          if (bodyToken == null && responseData['user'] is Map) {
-            final userJson = responseData['user'] as Map;
-            bodyToken = userJson['token']?.toString() ??
-                userJson['accessToken']?.toString();
-          }
-          if (bodyToken != null && bodyToken.trim().isNotEmpty) {
-            rawJwt = bodyToken.trim();
-            if (rawJwt.startsWith('Bearer ')) {
-              rawJwt = rawJwt.substring(7).trim();
-            }
-            tokenCookie = 'user_token=$rawJwt';
-          }
+        // 2. Check isRegistered when success is true
+        final isRegistered = responseData['isRegistered'];
+        if (isRegistered == false || isRegistered?.toString().toLowerCase() == 'false') {
+          debugPrint('ℹ️ [verifyOtp] User not registered (isRegistered=false). Redirecting to RegisterPage.');
+          return CustomerUserModel(
+            id: '',
+            name: '',
+            email: '',
+            phone: phone,
+            isRegistered: false,
+          );
         }
 
-        if (tokenCookie.isNotEmpty) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('auth_cookie', tokenCookie);
-          if (rawJwt.isNotEmpty) {
-            await prefs.setString('token', rawJwt);
-            await prefs.setString('auth_token', rawJwt);
-            AppAuthStorage.setStaticToken(rawJwt);
-            CustomerSocketService().connectWithToken(rawJwt);
-          } else {
-            AppAuthStorage.setStaticToken(tokenCookie);
-            CustomerSocketService().connectWithToken(tokenCookie);
-          }
-          debugPrint('🔑 Saved Auth Cookie: $tokenCookie');
-        }
+        // --- Extract and save the cookie & token upon successful verification ---
+        await _persistAuthSession(response, responseData);
         // -----------------------------------
 
         Map<String, dynamic> userMap = {};
@@ -408,6 +356,7 @@ Data        : ${response.data is Map || response.data is List ? jsonEncode(respo
           print('⚠️ [REGISTER API] Server business error: $msg');
           throw AuthFailure(msg);
         }
+        await _persistAuthSession(response, responseData);
         return responseData.isNotEmpty ? responseData : {'message': 'Registration successful'};
       } else {
         throw const AuthFailure('Failed to register. Please try again.');
@@ -438,6 +387,68 @@ Exception: $e
 
       if (e is AuthFailure) rethrow;
       throw const AuthFailure('An unexpected error occurred. Please try again later.');
+    }
+  }
+
+  Future<void> _persistAuthSession(
+    Response<dynamic> response,
+    Map<String, dynamic> responseData,
+  ) async {
+    String tokenCookie = '';
+    String rawJwt = '';
+    final cookies = response.headers['set-cookie'];
+    if (cookies != null && cookies.isNotEmpty) {
+      for (var c in cookies) {
+        if (c.contains('user_token=')) {
+          tokenCookie = c.split(';').first.trim();
+          rawJwt = tokenCookie.replaceFirst('user_token=', '').trim();
+          break;
+        } else if (c.contains('token=')) {
+          final val = c.split(';').first.trim();
+          rawJwt = val.replaceFirst('token=', '').trim();
+          tokenCookie = 'user_token=$rawJwt';
+          break;
+        }
+      }
+    }
+
+    if (rawJwt.isEmpty) {
+      String? bodyToken = responseData['token']?.toString() ??
+          responseData['accessToken']?.toString() ??
+          responseData['jwt']?.toString();
+      if (bodyToken == null && responseData['data'] is Map) {
+        final dataMap = responseData['data'] as Map;
+        bodyToken = dataMap['token']?.toString() ??
+            dataMap['accessToken']?.toString() ??
+            dataMap['jwt']?.toString();
+      }
+      if (bodyToken == null && responseData['user'] is Map) {
+        final userJson = responseData['user'] as Map;
+        bodyToken = userJson['token']?.toString() ??
+            userJson['accessToken']?.toString();
+      }
+      if (bodyToken != null && bodyToken.trim().isNotEmpty) {
+        rawJwt = bodyToken.trim();
+        if (rawJwt.startsWith('Bearer ')) {
+          rawJwt = rawJwt.substring(7).trim();
+        }
+        tokenCookie = 'user_token=$rawJwt';
+      }
+    }
+
+    if (tokenCookie.isNotEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('auth_cookie', tokenCookie);
+      if (rawJwt.isNotEmpty) {
+        await prefs.setString('token', rawJwt);
+        await prefs.setString('auth_token', rawJwt);
+        AppAuthStorage.setStaticToken(rawJwt);
+        CustomerSocketService().connectWithToken(rawJwt);
+      } else {
+        AppAuthStorage.setStaticToken(tokenCookie);
+        CustomerSocketService().connectWithToken(tokenCookie);
+      }
+      debugPrint('🔑 Saved Auth Cookie: $tokenCookie');
     }
   }
 

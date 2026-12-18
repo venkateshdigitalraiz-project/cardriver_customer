@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -127,7 +128,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   const SizedBox(width: AppDimens.p12),
                   Expanded(
                     child: Text(
-                      state.successMessage ?? 'Registration successful! Please sign in with your mobile number.',
+                      state.successMessage ?? 'Registration successful! Welcome.',
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -135,7 +136,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
             ),
           );
-          context.pop();
+          context.go(AppRoutes.main);
         } else if (state.status == RegisterStatus.failure && state.errorMessage != null) {
           print('❌ [REGISTER PAGE] UI Received RegisterStatus.failure: ${state.errorMessage}');
           ScaffoldMessenger.of(context).hideCurrentSnackBar();

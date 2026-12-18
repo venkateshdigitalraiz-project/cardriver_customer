@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../bloc/referral_bloc.dart';
 import '../bloc/referral_event.dart';
 import '../bloc/referral_state.dart';
@@ -214,16 +215,23 @@ class _ReferAndEarnPageState extends State<ReferAndEarnPage> {
                         child: Row(
                           children: [
                             Expanded(
-                              child: Text(
-                                referral.referralCode,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0F172A),
-                                  letterSpacing: 2.0,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  referral.referralCode,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF0F172A),
+                                    letterSpacing: 1.2,
+                                  ),
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 10),
                             InkWell(
                               onTap: () {
                                 context.read<ReferralBloc>().add(
@@ -278,8 +286,11 @@ class _ReferAndEarnPageState extends State<ReferAndEarnPage> {
                         height: 48,
                         child: ElevatedButton.icon(
                           onPressed: () {
+                            final link = ApiEndpoints.referralShareLink(
+                              referral.referralCode,
+                            );
                             final shareText =
-                                'Hey! Book drivers and rides effortlessly on Car Driver Customer. Use my referral code ${referral.referralCode} to get a special discount: ${referral.shareLink}';
+                                'Hey! Book drivers and rides effortlessly on Drivonix. Use my referral code ${referral.referralCode} to get a special discount: $link';
                             context
                                 .read<ReferralBloc>()
                                 .add(ShareReferralEvent(shareText));
@@ -450,21 +461,33 @@ class _ReferAndEarnPageState extends State<ReferAndEarnPage> {
             child: Icon(icon, color: Colors.black, size: 20),
           ),
           const SizedBox(height: 12),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF0F172A),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              softWrap: false,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF0F172A),
+              ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF64748B),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              title,
+              maxLines: 1,
+              softWrap: false,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF64748B),
+              ),
             ),
           ),
         ],

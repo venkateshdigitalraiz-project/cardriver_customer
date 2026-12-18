@@ -149,10 +149,19 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     emit(state.copyWith(status: LoginStatus.loading, clearError: true));
 
     try {
-      await verifyOtpUseCase(phone: event.contact, otp: event.otp);
-      
+      final user = await verifyOtpUseCase(phone: event.contact, otp: event.otp);
+
+      if (!user.isRegistered) {
+        emit(state.copyWith(
+          status: LoginStatus.registrationRequired,
+          user: user,
+        ));
+        return;
+      }
+
       emit(state.copyWith(
         status: LoginStatus.success,
+        user: user,
       ));
     } on AuthFailure catch (e) {
       emit(state.copyWith(

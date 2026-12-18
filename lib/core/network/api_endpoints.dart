@@ -1,16 +1,12 @@
 import '../cache/charges_cache.dart';
 
 class ApiEndpoints {
-  // current Live Host  http://194.238.19.189:2200
-  // current Live1 Host http://201.18.205.130:3000
   // current Live2 Host https://drivonix.co.in
   // current Test Host  http://192.168.0.116:3000
-  // static const String _host = 'http://192.168.0.161:3000';
-  static const String _host = 'http://192.168.0.116:3000';
+  static const String _host = 'http://192.168.0.161:3000';
+  // static const String _host = 'http://192.168.0.116:3000';
 
   // static const String _host = 'https://drivonix.co.in';
-  // static const String _host = 'http://201.18.205.130:3000';
-  //static const String _host = 'http://194.238.19.189:2200';
   static const String baseUrl = '$_host/api';
 
   // Dynamic Google Maps / Places API Key from GET /api/common/charges
@@ -28,6 +24,8 @@ class ApiEndpoints {
 
   // Booking & Jobs
   static const String driverBooking = '$baseUrl/user/driver-booking';
+  static String cancelDriverBooking(String bookingId) =>
+      '$driverBooking/$bookingId';
   static const String driverBookingReview = '$baseUrl/driver/bookings/review';
   static const String userJobs = '$baseUrl/user/jobs';
   static const String driverJob = '$baseUrl/user/driver-job';
@@ -37,10 +35,14 @@ class ApiEndpoints {
   // Profile & Home
   static const String profile = '$baseUrl/user/profile';
   static const String userHome = '$baseUrl/user/home';
+  static const String userWallet = '$baseUrl/user/wallet';
 
   // Settings & Banners
   static const String settings = '$baseUrl/user/settings';
   static const String serverBaseUrl = _host;
+  static const String shareLink = 'https://drivonix.co.in/join';
+  static String referralShareLink(String code) =>
+      code.isNotEmpty ? '$shareLink?ref=$code' : shareLink;
 
   /// Helper to convert relative server paths (like /uploads/xyz.jpg) to full URLs
   static String resolveImageUrl(String? path) {

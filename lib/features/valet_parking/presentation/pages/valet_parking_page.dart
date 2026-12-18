@@ -373,12 +373,6 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
   }
 
   Widget _buildBookingsTab(BuildContext context, ValetParkingState state) {
-    if (state.status == ValetParkingStatus.loading && state.bookings.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
-    }
-
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: () async {
@@ -388,7 +382,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
       },
       child: Column(
         children: [
-          // Filter Chips (All, In Progress, Completed, Pending)
+          // Status Tabs (All, Pending, Confirmed, In Progress, Completed)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             child: SingleChildScrollView(
@@ -397,22 +391,24 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                 children: [
                   _buildFilterChip(
                     context,
-                    label: 'All (${state.bookings.length})',
+                    label: 'All',
                     filterKey: 'all',
                     isSelected: state.selectedStatusFilter == 'all',
                   ),
                   const SizedBox(width: 8),
                   _buildFilterChip(
                     context,
-                    label: 'In Progress (${state.inProgressCount})',
-                    filterKey: 'in_progress',
-                    isSelected: state.selectedStatusFilter == 'in_progress',
+                    label: 'Pending',
+                    filterKey: 'new_request',
+                    isSelected:
+                        state.selectedStatusFilter == 'new_request' ||
+                        state.selectedStatusFilter == 'pending',
                     activeColor: AppColors.primary,
                   ),
                   const SizedBox(width: 8),
                   _buildFilterChip(
                     context,
-                    label: 'Completed (${state.completedCount})',
+                    label: 'Completed',
                     filterKey: 'completed',
                     isSelected: state.selectedStatusFilter == 'completed',
                     activeColor: const Color(0xFF10B981),
@@ -424,7 +420,11 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
 
           // Bookings List
           Expanded(
-            child: state.filteredBookings.isEmpty
+            child: state.status == ValetParkingStatus.loading
+                ? const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  )
+                : state.filteredBookings.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [

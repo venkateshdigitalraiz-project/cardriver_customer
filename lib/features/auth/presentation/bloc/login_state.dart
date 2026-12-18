@@ -3,7 +3,7 @@ import '../../domain/entities/driver_user.dart';
 import '../../domain/entities/intro_banner.dart';
 import 'login_event.dart';
 
-enum LoginStatus { initial, loading, success, failure }
+enum LoginStatus { initial, loading, success, registrationRequired, failure }
 
 class LoginState extends Equatable {
   final LoginStatus status;

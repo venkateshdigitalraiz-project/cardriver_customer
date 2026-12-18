@@ -23,6 +23,10 @@ abstract class BookingRemoteDataSource {
     String search = '',
   });
   Future<BookingDetailModel> getBookingDetail(String bookingId);
+  Future<void> cancelBooking({
+    required String bookingId,
+    String reason = 'Change of plans',
+  });
 }
 
 class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
@@ -154,7 +158,11 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
 
       final response = await dio.post(
         ApiEndpoints.driverBooking,
-        options: Options(headers: headers),
+        options: Options(
+          headers: headers,
+          sendTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 45),
+        ),
         data: payload,
       );
 
@@ -364,6 +372,45 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       debugPrint('❌ API Exception -> $e');
       if (e is ServerFailure) rethrow;
       throw const ServerFailure('An unexpected error occurred. Please try again later.');
+    }
+  }
+
+  @override
+  Future<void> cancelBooking({
+    required String bookingId,
+    String reason = 'Change of plans',
+  }) async {
+    try {
+      final endpoint = ApiEndpoints.cancelDriverBooking(bookingId);
+      debugPrint('🌍 API Request -> PATCH $endpoint');
+      final headers = await _resolveAuthHeaders(requireAuth: true);
+      final response = await dio.patch(
+        endpoint,
+        options: Options(headers: headers),
+        data: {'reason': reason},
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return;
+      }
+      throw const ServerFailure('Failed to cancel booking. Please try again.');
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      final responseMap = e.response?.data is Map<String, dynamic>
+          ? e.response!.data as Map<String, dynamic>
+          : null;
+      if (statusCode == 401 || statusCode == 403) {
+        throw const ServerFailure('Unauthorized: Please log in again.');
+      }
+      if (responseMap != null && responseMap.containsKey('message')) {
+        throw ServerFailure(responseMap['message'].toString());
+      }
+      throw ServerFailure(
+        e.message ?? 'Unable to cancel booking. Please try again.',
+      );
+    } catch (e) {
+      if (e is ServerFailure) rethrow;
+      throw ServerFailure(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 }

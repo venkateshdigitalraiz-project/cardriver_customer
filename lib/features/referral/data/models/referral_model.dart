@@ -1,3 +1,4 @@
+import '../../../../core/network/api_endpoints.dart';
 import '../../domain/entities/referral_entity.dart';
 
 class ReferralModel extends ReferralEntity {
@@ -21,7 +22,7 @@ class ReferralModel extends ReferralEntity {
     final link = json['shareLink']?.toString() ??
         json['share_url']?.toString() ??
         json['link']?.toString() ??
-        'https://cardrivercustomer.app/join?ref=$code';
+        ApiEndpoints.referralShareLink(code);
 
     final reward = (json['rewardPerReferral'] ??
             json['reward_amount'] ??
@@ -29,12 +30,14 @@ class ReferralModel extends ReferralEntity {
             100.0)
         .toDouble();
 
-    final referrals = (json['totalReferrals'] ??
+    final referrals = (json['referralCount'] ??
+            json['totalReferrals'] ??
             json['total_referrals'] ??
             json['count'] ??
             0) as num;
 
-    final earned = (json['totalEarned'] ??
+    final earned = (json['referralEarnings'] ??
+            json['totalEarned'] ??
             json['total_earned'] ??
             json['earned_amount'] ??
             (referrals * reward))

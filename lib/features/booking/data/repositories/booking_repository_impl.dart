@@ -64,5 +64,13 @@ class BookingRepositoryImpl implements BookingRepository {
   Future<BookingDetailEntity> getBookingDetail(String bookingId) async {
     return await remoteDataSource.getBookingDetail(bookingId);
   }
+
+  @override
+  Future<void> cancelBooking({
+    required String bookingId,
+    String reason = 'Change of plans',
+  }) async {
+    await remoteDataSource.cancelBooking(bookingId: bookingId, reason: reason);
+  }
 }
 

@@ -33,6 +33,7 @@ import '../../features/profile/domain/usecases/open_whatsapp_helpline_usecase.da
 import '../../features/profile/domain/usecases/update_user_profile_usecase.dart';
 import '../../features/profile/presentation/bloc/profile_bloc.dart';
 import '../../features/profile/presentation/bloc/profile_event.dart';
+import '../../features/wallet/presentation/pages/user_wallet_page.dart';
 import '../../features/profile/presentation/pages/edit_profile_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/rates/presentation/pages/rates_page.dart';
@@ -74,6 +75,7 @@ class AppRoutes {
   static const String jobDetailsWithParam = '/job-details/:jobId';
   static const String rateTrip = '/rate-trip';
   static const String referAndEarn = '/refer-and-earn';
+  static const String userWallet = '/user-wallet';
 }
 
 /// Centralized route names for named navigation
@@ -89,6 +91,7 @@ class AppRouteNames {
   static const String bookingDetails = 'bookingDetails';
   static const String rateTrip = 'rateTrip';
   static const String referAndEarn = 'referAndEarn';
+  static const String userWallet = 'userWallet';
   static const String profile = 'profile';
   static const String editProfile = 'editProfile';
   static const String savedLocations = 'savedLocations';
@@ -159,10 +162,9 @@ class AppRouter {
           path: AppRoutes.bookingWizard,
           name: AppRouteNames.bookingWizard,
           builder: (context, state) {
-            final initialTripType =
-                state.extra as String? ??
-                state.uri.queryParameters['tripType'] ??
-                'Local';
+            final initialTripType = state.extra is String
+                ? state.extra as String
+                : (state.uri.queryParameters['tripType'] ?? 'Local');
             return BookingWizardScreen(initialTripType: initialTripType);
           },
         ),
@@ -262,6 +264,11 @@ class AppRouter {
               child: const ReferAndEarnPage(),
             );
           },
+        ),
+        GoRoute(
+          path: AppRoutes.userWallet,
+          name: AppRouteNames.userWallet,
+          builder: (context, state) => const UserWallet(),
         ),
         GoRoute(
           path: AppRoutes.profile,

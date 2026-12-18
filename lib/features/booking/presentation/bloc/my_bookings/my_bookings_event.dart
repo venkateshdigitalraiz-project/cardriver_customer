@@ -49,3 +49,18 @@ class RefreshMyBookings extends MyBookingsEvent {
 
 class LoadMoreMyBookings extends MyBookingsEvent {}
 
+class CancelBookingRequested extends MyBookingsEvent {
+  final String bookingId;
+  final String reason;
+  final String activeStatus;
+
+  const CancelBookingRequested({
+    required this.bookingId,
+    this.reason = 'Change of plans',
+    this.activeStatus = '',
+  });
+
+  @override
+  List<Object?> get props => [bookingId, reason, activeStatus];
+}
+

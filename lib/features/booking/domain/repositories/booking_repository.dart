@@ -16,5 +16,9 @@ abstract class BookingRepository {
     String search = '',
   });
   Future<BookingDetailEntity> getBookingDetail(String bookingId);
+  Future<void> cancelBooking({
+    required String bookingId,
+    String reason = 'Change of plans',
+  });
 }
 

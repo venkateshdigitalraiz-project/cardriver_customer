@@ -1,15 +1,21 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../domain/usecases/cancel_booking_usecase.dart';
 import '../../../domain/usecases/get_driver_bookings_usecase.dart';
 import 'my_bookings_event.dart';
 import 'my_bookings_state.dart';
 
 class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
   final GetDriverBookingsUseCase getDriverBookingsUseCase;
+  final CancelBookingUseCase? cancelBookingUseCase;
 
-  MyBookingsBloc({required this.getDriverBookingsUseCase}) : super(MyBookingsInitial()) {
+  MyBookingsBloc({
+    required this.getDriverBookingsUseCase,
+    this.cancelBookingUseCase,
+  }) : super(MyBookingsInitial()) {
     on<LoadMyBookings>(_onLoadMyBookings);
     on<RefreshMyBookings>(_onRefreshMyBookings);
     on<LoadMoreMyBookings>(_onLoadMoreMyBookings);
+    on<CancelBookingRequested>(_onCancelBookingRequested);
   }
 
   Future<void> _onLoadMyBookings(
@@ -108,6 +114,53 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
       ));
     } catch (e) {
       emit(currentState.copyWith(isLoadingMore: false));
+    }
+  }
+
+  Future<void> _onCancelBookingRequested(
+    CancelBookingRequested event,
+    Emitter<MyBookingsState> emit,
+  ) async {
+    final currentState = state;
+    if (cancelBookingUseCase == null) return;
+
+    try {
+      await cancelBookingUseCase!(
+        CancelBookingParams(
+          bookingId: event.bookingId,
+          reason: event.reason,
+        ),
+      );
+
+      final result = await getDriverBookingsUseCase(
+        params: GetDriverBookingsParams(
+          page: 1,
+          status: event.activeStatus,
+        ),
+      );
+      final hasReachedMax =
+          result.pagination.page >= result.pagination.totalPages;
+
+      emit(
+        MyBookingsLoaded(
+          result.bookings,
+          pagination: result.pagination,
+          hasReachedMax: hasReachedMax,
+          currentStatus: event.activeStatus,
+          actionMessage: 'Booking cancelled successfully',
+        ),
+      );
+    } catch (e) {
+      final msg = e
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('ServerFailure: ', '')
+          .replaceAll(RegExp(r'^ServerFailure\(|\)$'), '');
+      if (currentState is MyBookingsLoaded) {
+        emit(currentState.copyWith(actionError: msg));
+      } else {
+        emit(MyBookingsError(msg));
+      }
     }
   }
 }

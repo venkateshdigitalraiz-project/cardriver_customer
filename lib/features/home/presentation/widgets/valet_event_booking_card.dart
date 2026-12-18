@@ -511,11 +511,13 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
   }
 
   void _onAddEventBookingPressed() {
-    final previewBooking = _validateAndBuildValetBooking(
-      paymentMethod: _selectedPaymentMethod == 'razorpay' ? 'online' : 'cash',
-    );
-    if (previewBooking == null) return;
-    _showValetPaymentMethodSheet(context);
+    setState(() {
+      _selectedPaymentMethod = 'razorpay';
+      _paymentMethodController.text = 'online';
+    });
+    final booking = _validateAndBuildValetBooking(paymentMethod: 'online');
+    if (booking == null) return;
+    context.read<HomeBloc>().add(SubmitValetEventBooking(booking));
   }
 
   void _showValetPaymentMethodSheet(BuildContext rootContext) {

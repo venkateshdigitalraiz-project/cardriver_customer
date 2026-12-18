@@ -10,6 +10,7 @@ class CustomerUser extends Equatable {
   final String memberTier;
   final int totalRidesTaken;
   final int savedCarsCount;
+  final bool isRegistered;
 
   const CustomerUser({
     required this.id,
@@ -20,6 +21,7 @@ class CustomerUser extends Equatable {
     this.memberTier = 'Premium Member',
     this.totalRidesTaken = 14,
     this.savedCarsCount = 2,
+    this.isRegistered = true,
   });
 
   @override
@@ -32,5 +34,6 @@ class CustomerUser extends Equatable {
         memberTier,
         totalRidesTaken,
         savedCarsCount,
+        isRegistered,
       ];
 }

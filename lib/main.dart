@@ -22,6 +22,7 @@ import 'features/booking/data/repositories/booking_repository_impl.dart';
 import 'features/booking/domain/usecases/submit_booking_usecase.dart';
 import 'features/booking/domain/usecases/get_driver_bookings_usecase.dart';
 import 'features/booking/domain/usecases/get_booking_detail_usecase.dart';
+import 'features/booking/domain/usecases/cancel_booking_usecase.dart';
 import 'features/booking/domain/usecases/get_charges_usecase.dart';
 import 'features/booking/domain/usecases/calculate_fare_usecase.dart';
 import 'features/notifications/data/datasources/firebase_notification_service.dart';
@@ -51,6 +52,9 @@ import 'features/home/domain/usecases/get_home_data_usecase.dart';
 import 'features/referral/data/datasources/referral_remote_datasource.dart';
 import 'features/referral/data/repositories/referral_repository_impl.dart';
 import 'features/referral/domain/usecases/get_referral_info_usecase.dart';
+import 'features/wallet/data/datasources/user_wallet_remote_datasource.dart';
+import 'features/wallet/data/repositories/user_wallet_repository_impl.dart';
+import 'features/wallet/domain/usecases/get_user_wallet_usecase.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,9 +110,9 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
     // Setup Clean Architecture dependencies
     final dio = createLoggedDio(
       BaseOptions(
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
-        sendTimeout: const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
+        sendTimeout: const Duration(seconds: 30),
       ),
     );
     final authRemoteDataSource = AuthRemoteDataSourceImpl(dio: dio);
@@ -130,6 +134,7 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
       bookingRepository,
     );
     final getBookingDetailUseCase = GetBookingDetailUseCase(bookingRepository);
+    final cancelBookingUseCase = CancelBookingUseCase(bookingRepository);
     final getChargesUseCase = GetChargesUseCase(bookingRepository);
     final calculateFareUseCase = CalculateFareUseCase();
 
@@ -196,6 +201,13 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
     );
     final getReferralInfoUseCase = GetReferralInfoUseCase(referralRepository);
 
+    // UserWallet dependencies
+    final userWalletRemoteDataSource = UserWalletRemoteDataSourceImpl(dio: dio);
+    final userWalletRepository = UserWalletRepositoryImpl(
+      remoteDataSource: userWalletRemoteDataSource,
+    );
+    final getUserWalletUseCase = GetUserWalletUseCase(userWalletRepository);
+
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider.value(value: registerUseCase),
@@ -205,7 +217,9 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
         RepositoryProvider.value(value: calculateFareUseCase),
         RepositoryProvider.value(value: getDriverBookingsUseCase),
         RepositoryProvider.value(value: getBookingDetailUseCase),
+        RepositoryProvider.value(value: cancelBookingUseCase),
         RepositoryProvider.value(value: getReferralInfoUseCase),
+        RepositoryProvider.value(value: getUserWalletUseCase),
         RepositoryProvider.value(value: getUserProfileUseCase),
         RepositoryProvider.value(value: updateUserProfileUseCase),
         RepositoryProvider.value(value: openWhatsAppHelplineUseCase),

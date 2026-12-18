@@ -10,6 +10,7 @@ class CustomerUserModel extends CustomerUser {
     super.memberTier = 'Premium Member',
     super.totalRidesTaken = 14,
     super.savedCarsCount = 2,
+    super.isRegistered = true,
   });
 
   factory CustomerUserModel.fromJson(Map<String, dynamic> json) {
@@ -27,6 +28,10 @@ class CustomerUserModel extends CustomerUser {
       memberTier: json['memberTier'] as String? ?? json['member_tier'] as String? ?? 'Premium Member',
       totalRidesTaken: (json['totalRidesTaken'] as num?)?.toInt() ?? (json['total_rides_taken'] as num?)?.toInt() ?? 0,
       savedCarsCount: (json['savedCarsCount'] as num?)?.toInt() ?? (json['saved_cars_count'] as num?)?.toInt() ?? 0,
+      isRegistered: json['isRegistered'] == null
+          ? true
+          : (json['isRegistered'] == true ||
+              json['isRegistered'].toString().toLowerCase() == 'true'),
     );
   }
 

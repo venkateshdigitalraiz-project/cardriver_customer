@@ -19,7 +19,11 @@ import '../../../../core/router/app_router.dart';
 
 class BookingWizardScreen extends StatefulWidget {
   final String initialTripType;
-  const BookingWizardScreen({super.key, this.initialTripType = 'Local'});
+
+  const BookingWizardScreen({
+    super.key,
+    this.initialTripType = 'Local',
+  });
 
   @override
   State<BookingWizardScreen> createState() => _BookingWizardScreenState();
@@ -88,30 +92,28 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isOutstation = widget.initialTripType.toLowerCase().contains(
-      'outstation',
-    );
+    final bool isOutstation =
+        widget.initialTripType.toLowerCase().contains('outstation');
     final String journeyType =
         widget.initialTripType.toLowerCase().contains('round')
-        ? 'Round Trip'
-        : 'One Way';
+            ? 'Round Trip'
+            : 'One Way';
 
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (context) =>
-              BookingFlowBloc(
-                  submitBookingUseCase: context.read<SubmitBookingUseCase>(),
-                  getChargesUseCase: context.read<GetChargesUseCase>(),
-                  calculateFareUseCase: context.read<CalculateFareUseCase>(),
-                )
-                ..add(
-                  UpdateTripTypeEvent(
-                    isOutstation: isOutstation,
-                    tripType: journeyType,
-                  ),
-                )
-                ..add(const FetchChargesEvent()),
+          create: (context) => BookingFlowBloc(
+            submitBookingUseCase: context.read<SubmitBookingUseCase>(),
+            getChargesUseCase: context.read<GetChargesUseCase>(),
+            calculateFareUseCase: context.read<CalculateFareUseCase>(),
+          )
+            ..add(
+              UpdateTripTypeEvent(
+                isOutstation: isOutstation,
+                tripType: journeyType,
+              ),
+            )
+            ..add(const FetchChargesEvent()),
         ),
         BlocProvider(create: (_) => BookingPaymentBloc()),
       ],
@@ -705,9 +707,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     if ((state.charges ?? ChargesCache.instance.charges) == null) {
       bookingBloc.add(const FetchChargesEvent());
     }
-    String selectedMethod = state.request.paymentMethod == 'razorpay'
-        ? 'razorpay'
-        : 'cash';
+    String selectedMethod = state.request.paymentMethod == 'cash'
+        ? 'cash'
+        : 'razorpay';
 
     showModalBottomSheet<void>(
       context: context,
@@ -779,20 +781,6 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     ),
                     const SizedBox(height: 18),
                     _buildPaymentOptionTile(
-                      value: 'cash',
-                      groupValue: selectedMethod,
-                      title: 'Cash Payment',
-                      subtitle: 'Pay directly to the driver after your trip',
-                      icon: Icons.payments_rounded,
-                      iconColor: const Color(0xFF15803D),
-                      onTap: () {
-                        setSheetState(() {
-                          selectedMethod = 'cash';
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildPaymentOptionTile(
                       value: 'razorpay',
                       groupValue: selectedMethod,
                       title: 'Online Payment',
@@ -803,6 +791,20 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       onTap: () {
                         setSheetState(() {
                           selectedMethod = 'razorpay';
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildPaymentOptionTile(
+                      value: 'cash',
+                      groupValue: selectedMethod,
+                      title: 'Cash Payment',
+                      subtitle: 'Pay directly to the driver after your trip',
+                      icon: Icons.payments_rounded,
+                      iconColor: const Color(0xFF15803D),
+                      onTap: () {
+                        setSheetState(() {
+                          selectedMethod = 'cash';
                         });
                       },
                     ),

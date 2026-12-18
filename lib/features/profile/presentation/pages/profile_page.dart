@@ -227,6 +227,8 @@ class ProfileView extends StatelessWidget {
                               children: [
                                 _buildReferAndEarnCard(context),
                                 _buildDivider(),
+                                _buildWalletCard(context),
+                                _buildDivider(),
                                 _buildPremiumMenuItem(
                                   title: 'My Job Posts',
                                   subtitle:
@@ -464,6 +466,19 @@ class ProfileView extends StatelessWidget {
       iconColor: const Color(0xFFD97706),
       onTap: () {
         context.push(AppRoutes.referAndEarn);
+      },
+    );
+  }
+
+  Widget _buildWalletCard(BuildContext context) {
+    return _buildPremiumMenuItem(
+      title: 'Wallet',
+      subtitle: 'Check balance & wallet transactions',
+      icon: Icons.account_balance_wallet_rounded,
+      iconBgColor: const Color(0xFFFFF8E1),
+      iconColor: const Color(0xFFE69500),
+      onTap: () {
+        context.push(AppRoutes.userWallet);
       },
     );
   }

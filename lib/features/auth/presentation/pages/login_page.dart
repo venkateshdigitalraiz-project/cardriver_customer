@@ -109,6 +109,9 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
           );
+        } else if (state.status == LoginStatus.registrationRequired) {
+          context.read<LoginBloc>().add(const ResetLoginState());
+          context.push(AppRoutes.register);
         } else if (state.status == LoginStatus.success) {
           context.read<LoginBloc>().add(const ResetLoginState());
           context.go(AppRoutes.main);

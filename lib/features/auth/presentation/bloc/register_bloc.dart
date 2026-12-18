@@ -36,7 +36,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       print('🎉 [REGISTER BLOC] Registration succeeded! Emitting RegisterStatus.success');
       emit(state.copyWith(
         status: RegisterStatus.success,
-        successMessage: 'Registration successful! Please sign in with your mobile number.',
+        successMessage: 'Registration successful! Welcome.',
       ));
     } on AuthFailure catch (e) {
       print('❌ [REGISTER BLOC] AuthFailure: ${e.message}');

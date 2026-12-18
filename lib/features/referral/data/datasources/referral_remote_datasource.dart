@@ -27,25 +27,86 @@ class ReferralRemoteDataSourceImpl implements ReferralRemoteDataSource {
 
   @override
   Future<ReferralModel> getReferralInfo() async {
-    String fallbackCode = 'USR-8921';
+    final headers = await _resolveAuthHeaders();
+    String custId = '';
+    int? profileReferralCount;
+    double? profileReferralEarnings;
     try {
       final prefs = await SharedPreferences.getInstance();
       final userDataStr = prefs.getString('user_data');
       if (userDataStr != null && userDataStr.isNotEmpty) {
         final map = jsonDecode(userDataStr);
         if (map is Map) {
-          final id = map['id']?.toString() ??
-              map['_id']?.toString() ??
-              map['phone']?.toString() ??
-              '8921';
-          fallbackCode =
-              'USR-${id.length > 4 ? id.substring(id.length - 4) : id.toUpperCase()}';
+          custId = map['custId']?.toString().trim() ?? '';
+          final rawCount = map['referralCount'];
+          if (rawCount is num) {
+            profileReferralCount = rawCount.toInt();
+          } else if (rawCount != null) {
+            profileReferralCount = int.tryParse(rawCount.toString());
+          }
+          final rawEarnings = map['referralEarnings'];
+          if (rawEarnings is num) {
+            profileReferralEarnings = rawEarnings.toDouble();
+          } else if (rawEarnings != null) {
+            profileReferralEarnings = double.tryParse(rawEarnings.toString());
+          }
         }
       }
     } catch (_) {}
 
+    // Fetch latest custId, referralCount, referralEarnings from /api/user/profile
     try {
-      final headers = await _resolveAuthHeaders();
+      debugPrint('👤 [ReferralRemoteDataSource] GET ${ApiEndpoints.profile}');
+      final profileResponse = await dio.get(
+        ApiEndpoints.profile,
+        options: Options(headers: headers),
+      );
+      if (profileResponse.statusCode == 200 && profileResponse.data != null) {
+        final raw = profileResponse.data;
+        final decoded = raw is String ? jsonDecode(raw) : raw;
+        if (decoded is Map) {
+          final map = Map<String, dynamic>.from(decoded);
+          final dataMap = map['data'] is Map
+              ? Map<String, dynamic>.from(map['data'] as Map)
+              : map;
+          final userMap = dataMap['user'] is Map
+              ? Map<String, dynamic>.from(dataMap['user'] as Map)
+              : dataMap;
+          final fetchedCustId =
+              (userMap['custId'] ?? dataMap['custId'] ?? map['custId'])
+                  ?.toString()
+                  .trim() ??
+              '';
+          if (fetchedCustId.isNotEmpty) {
+            custId = fetchedCustId;
+          }
+          final rawCount =
+              userMap['referralCount'] ??
+              dataMap['referralCount'] ??
+              map['referralCount'];
+          if (rawCount is num) {
+            profileReferralCount = rawCount.toInt();
+          } else if (rawCount != null) {
+            profileReferralCount = int.tryParse(rawCount.toString());
+          }
+          final rawEarnings =
+              userMap['referralEarnings'] ??
+              dataMap['referralEarnings'] ??
+              map['referralEarnings'];
+          if (rawEarnings is num) {
+            profileReferralEarnings = rawEarnings.toDouble();
+          } else if (rawEarnings != null) {
+            profileReferralEarnings = double.tryParse(rawEarnings.toString());
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('⚠️ [ReferralRemoteDataSource] Profile fetch notice: $e');
+    }
+
+    final fallbackCode = custId;
+
+    try {
       final endpoint = '${ApiEndpoints.baseUrl}/user/referral';
       debugPrint('🎁 [ReferralRemoteDataSource] GET $endpoint');
 
@@ -62,20 +123,28 @@ class ReferralRemoteDataSourceImpl implements ReferralRemoteDataSource {
             : null;
 
         if (data != null) {
-          return ReferralModel.fromJson(data, defaultCode: fallbackCode);
+          final model = ReferralModel.fromJson(data, defaultCode: fallbackCode);
+          return ReferralModel(
+            referralCode: custId.isNotEmpty ? custId : model.referralCode,
+            shareLink: model.shareLink,
+            rewardPerReferral: model.rewardPerReferral,
+            totalReferrals: profileReferralCount ?? model.totalReferrals,
+            totalEarned: profileReferralEarnings ?? model.totalEarned,
+            currency: model.currency,
+            howItWorks: model.howItWorks,
+          );
         }
       }
     } catch (e) {
       debugPrint('⚠️ [ReferralRemoteDataSource] API notice: $e');
     }
 
-    // Graceful fallback for seamless offline or mock experience
     return ReferralModel(
       referralCode: fallbackCode,
-      shareLink: 'https://cardrivercustomer.app/join?ref=$fallbackCode',
+      shareLink: ApiEndpoints.referralShareLink(fallbackCode),
       rewardPerReferral: 100.0,
-      totalReferrals: 0,
-      totalEarned: 0.0,
+      totalReferrals: profileReferralCount ?? 0,
+      totalEarned: profileReferralEarnings ?? 0.0,
       currency: '₹',
     );
   }

@@ -11,8 +11,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../data/datasources/booking_remote_datasource.dart';
 import '../../data/repositories/booking_repository_impl.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/usecases/cancel_booking_usecase.dart';
 import '../../domain/usecases/get_driver_bookings_usecase.dart';
-import '../../../profile/domain/usecases/open_whatsapp_helpline_usecase.dart';
 import '../bloc/my_bookings/my_bookings_bloc.dart';
 import '../bloc/my_bookings/my_bookings_event.dart';
 import '../bloc/my_bookings/my_bookings_state.dart';
@@ -25,40 +25,57 @@ import '../../../../core/services/socket_service.dart';
 
 class MyBookingsPage extends StatelessWidget {
   final GetDriverBookingsUseCase? getDriverBookingsUseCase;
+  final CancelBookingUseCase? cancelBookingUseCase;
 
-  const MyBookingsPage({super.key, this.getDriverBookingsUseCase});
+  const MyBookingsPage({
+    super.key,
+    this.getDriverBookingsUseCase,
+    this.cancelBookingUseCase,
+  });
 
   @override
   Widget build(BuildContext context) {
     GetDriverBookingsUseCase? useCase = getDriverBookingsUseCase;
+    CancelBookingUseCase? cancelUC = cancelBookingUseCase;
+
     if (useCase == null) {
       try {
         useCase = context.read<GetDriverBookingsUseCase>();
-      } catch (_) {
-        final dio = createLoggedDio(
-          BaseOptions(
-            connectTimeout: const Duration(seconds: 25),
-            receiveTimeout: const Duration(seconds: 25),
-          ),
-        );
-        final ds = BookingRemoteDataSourceImpl(dio: dio);
-        final repo = BookingRepositoryImpl(remoteDataSource: ds);
-        useCase = GetDriverBookingsUseCase(repo);
-      }
+      } catch (_) {}
+    }
+    if (cancelUC == null) {
+      try {
+        cancelUC = context.read<CancelBookingUseCase>();
+      } catch (_) {}
+    }
+
+    if (useCase == null || cancelUC == null) {
+      final dio = createLoggedDio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 25),
+          receiveTimeout: const Duration(seconds: 25),
+        ),
+      );
+      final ds = BookingRemoteDataSourceImpl(dio: dio);
+      final repo = BookingRepositoryImpl(remoteDataSource: ds);
+      useCase ??= GetDriverBookingsUseCase(repo);
+      cancelUC ??= CancelBookingUseCase(repo);
     }
 
     return BlocProvider(
-      create: (context) =>
-          MyBookingsBloc(getDriverBookingsUseCase: useCase!)..add(
-            const LoadMyBookings(
-              page: 1,
-              limit: 5,
-              status: '',
-              startDate: '',
-              endDate: '',
-              search: '',
-            ),
+      create: (context) => MyBookingsBloc(
+        getDriverBookingsUseCase: useCase!,
+        cancelBookingUseCase: cancelUC,
+      )..add(
+          const LoadMyBookings(
+            page: 1,
+            limit: 5,
+            status: '',
+            startDate: '',
+            endDate: '',
+            search: '',
           ),
+        ),
       child: const _MyBookingsPageView(),
     );
   }
@@ -346,7 +363,37 @@ class _BookingsListState extends State<_BookingsList> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<MyBookingsBloc, MyBookingsState>(
+    return BlocConsumer<MyBookingsBloc, MyBookingsState>(
+      listenWhen: (previous, current) =>
+          current is MyBookingsLoaded &&
+          ((current.actionMessage != null &&
+                  current.actionMessage!.isNotEmpty) ||
+              (current.actionError != null &&
+                  current.actionError!.isNotEmpty)),
+      listener: (context, state) {
+        if (state is MyBookingsLoaded) {
+          if (state.actionMessage != null && state.actionMessage!.isNotEmpty) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.actionMessage!),
+                backgroundColor: const Color(0xFF16A34A),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          } else if (state.actionError != null &&
+              state.actionError!.isNotEmpty) {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.actionError!),
+                backgroundColor: const Color(0xFFDC2626),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        }
+      },
       builder: (context, state) {
         if (state is MyBookingsLoading || state is MyBookingsInitial) {
           return const Center(
@@ -717,29 +764,50 @@ class _BookingsListState extends State<_BookingsList> {
                     ),
 
                     // Status Pill with Icon
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(statusIcon, size: 13, color: statusColor),
-                          const SizedBox(width: 5),
-                          Text(
-                            booking.displayStatus,
-                            style: TextStyle(
-                              color: statusColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                    GestureDetector(
+                      onTap: booking.status.toLowerCase().trim() == 'pending'
+                          ? () => _confirmAndCancelBooking(context, booking)
+                          : null,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              booking.status.toLowerCase().trim() == 'pending'
+                                  ? Icons.cancel_rounded
+                                  : statusIcon,
+                              size: 13,
+                              color:
+                                  booking.status.toLowerCase().trim() ==
+                                      'pending'
+                                  ? const Color(0xFFDC2626)
+                                  : statusColor,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Text(
+                              booking.status.toLowerCase().trim() == 'pending'
+                                  ? 'Cancelled'
+                                  : booking.displayStatus,
+                              style: TextStyle(
+                                color:
+                                    booking.status.toLowerCase().trim() ==
+                                        'pending'
+                                    ? const Color(0xFFDC2626)
+                                    : statusColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -1351,6 +1419,26 @@ class _BookingsListState extends State<_BookingsList> {
     );
   }
 
+  Widget _buildViewDetailsButton(BuildContext context, BookingEntity booking) {
+    return OutlinedButton.icon(
+      onPressed: () => _openBookingDetails(context, booking),
+      icon: const Icon(Icons.info_outline_rounded, size: 15),
+      label: const Text('View Details'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFF1E293B),
+        side: const BorderSide(color: Color(0xFFCBD5E1)),
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        textStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
   Widget _buildCardActionButtons(
     BuildContext context,
     BookingEntity booking,
@@ -1358,69 +1446,45 @@ class _BookingsListState extends State<_BookingsList> {
     bool isCancelled,
     bool isCompleted,
   ) {
-    return Row(
-      children: [
-        // "View Details" button on all cards
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => _openBookingDetails(context, booking),
-            icon: const Icon(Icons.info_outline_rounded, size: 15),
-            label: const Text('View Details'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF1E293B),
-              side: const BorderSide(color: Color(0xFFCBD5E1)),
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
+    final normalizedStatus = booking.status.toLowerCase().trim();
+    final isPending = normalizedStatus == 'pending';
+    final isAssigned =
+        normalizedStatus == 'driver_assigned' ||
+        normalizedStatus == 'assigned' ||
+        normalizedStatus == 'accepted' ||
+        normalizedStatus == 'confirmed';
+    final isReached =
+        normalizedStatus == 'reached' ||
+        normalizedStatus == 'driver_arrived' ||
+        normalizedStatus == 'arrived';
+    final isTripStarted =
+        normalizedStatus == 'trip_started' ||
+        normalizedStatus == 'started' ||
+        normalizedStatus == 'in_progress' ||
+        normalizedStatus == 'in progress';
 
-        // Context-dependent right button
-        if (isCancelled || isCompleted)
+    // 1. Pending: Show View Details
+    if (isPending) {
+      return SizedBox(
+        width: double.infinity,
+        child: _buildViewDetailsButton(context, booking),
+      );
+    }
+
+    // 2. Assigned: Show View Details and Cancel
+    if (isAssigned) {
+      return Row(
+        children: [
+          Expanded(child: _buildViewDetailsButton(context, booking)),
+          const SizedBox(width: 10),
           Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () {
-                context.push(
-                  AppRoutes.bookingWizard,
-                  extra: booking.tripType.toLowerCase().contains('outstation')
-                      ? 'Outstation'
-                      : 'Local',
-                );
-              },
-              icon: const Icon(Icons.refresh_rounded, size: 15),
-              label: const Text('Book Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.black,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          )
-        else if (isDriverAssigned)
-          Expanded(
-            child: ElevatedButton.icon(
-              onPressed: () => _callNumber(context, booking.driverMobile),
-              icon: const Icon(Icons.phone_in_talk_rounded, size: 15),
-              label: const Text('Call Driver'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                foregroundColor: Colors.white,
-                elevation: 0,
+            child: OutlinedButton.icon(
+              onPressed: () => _confirmAndCancelBooking(context, booking),
+              icon: const Icon(Icons.cancel_outlined, size: 15),
+              label: const Text('Cancel'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFDC2626),
+                side: const BorderSide(color: Color(0xFFFCA5A5)),
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -1431,30 +1495,30 @@ class _BookingsListState extends State<_BookingsList> {
                 ),
               ),
             ),
-          )
-        else
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () {
-                _showSupportDialog(context);
-              },
-              icon: const Icon(Icons.headset_mic_outlined, size: 15),
-              label: const Text('Need Help?'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF475569),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
           ),
-      ],
+        ],
+      );
+    }
+
+    // 3. Reached, 4. Trip Started, 5. Completed: Show only View Details
+    if (isReached || isTripStarted || isCompleted) {
+      return SizedBox(
+        width: double.infinity,
+        child: _buildViewDetailsButton(context, booking),
+      );
+    }
+
+    // Cancelled: Show View Details
+    if (isCancelled) {
+      return SizedBox(
+        width: double.infinity,
+        child: _buildViewDetailsButton(context, booking),
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: _buildViewDetailsButton(context, booking),
     );
   }
 
@@ -1768,40 +1832,179 @@ class _BookingsListState extends State<_BookingsList> {
     }
   }
 
-  void _showSupportDialog(BuildContext context) {
-    showDialog(
+  Future<void> _confirmAndCancelBooking(
+    BuildContext context,
+    BookingEntity booking,
+  ) async {
+    final reason = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.headset_mic_rounded, color: AppColors.primary),
-            SizedBox(width: 8),
-            Text('Customer Support'),
-          ],
-        ),
-        content: const Text(
-          'Need assistance with your booking? Our dedicated customer care team is available on WhatsApp (8686234434).',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              OpenWhatsAppHelplineUseCase().execute();
-            },
-            icon: const Icon(Icons.chat_bubble_rounded, size: 16),
-            label: const Text('WhatsApp Helpline'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF25D366),
-              foregroundColor: Colors.white,
+      builder: (_) => _CancelBookingDialog(bookingId: booking.id),
+    );
+
+    if (reason == null || reason.isEmpty || !context.mounted) return;
+
+    final bookingCode = booking.id.isNotEmpty ? booking.id : booking.dbId;
+    context.read<MyBookingsBloc>().add(
+      CancelBookingRequested(
+        bookingId: bookingCode,
+        reason: reason,
+        activeStatus: widget.apiStatus,
+      ),
+    );
+  }
+}
+
+class _CancelBookingDialog extends StatefulWidget {
+  final String bookingId;
+
+  const _CancelBookingDialog({required this.bookingId});
+
+  @override
+  State<_CancelBookingDialog> createState() => _CancelBookingDialogState();
+}
+
+class _CancelBookingDialogState extends State<_CancelBookingDialog> {
+  final TextEditingController _reasonController = TextEditingController();
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.borderLight),
+      ),
+      title: const Row(
+        children: [
+          Icon(Icons.cancel_rounded, color: Color(0xFFDC2626)),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Cancel Booking',
+              style: TextStyle(
+                color: AppColors.textPrimaryLight,
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+              ),
             ),
           ),
         ],
       ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Are you sure you want to cancel booking #${widget.bookingId}?',
+            style: const TextStyle(
+              color: AppColors.textSecondaryLight,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Reason for Cancellation',
+            style: TextStyle(
+              color: AppColors.textPrimaryLight,
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _reasonController,
+            maxLines: 3,
+            minLines: 2,
+            style: const TextStyle(
+              color: AppColors.textPrimaryLight,
+              fontSize: 13.5,
+            ),
+            onChanged: (_) {
+              if (_errorText != null) {
+                setState(() {
+                  _errorText = null;
+                });
+              }
+            },
+            decoration: InputDecoration(
+              hintText: 'e.g. Change of plans',
+              hintStyle: const TextStyle(
+                color: AppColors.textTertiaryLight,
+                fontSize: 13,
+              ),
+              errorText: _errorText,
+              filled: true,
+              fillColor: AppColors.inputFillLight,
+              contentPadding: const EdgeInsets.all(12),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.inputBorderLight),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppColors.primaryDark,
+                  width: 1.4,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFDC2626)),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: Color(0xFFDC2626),
+                  width: 1.4,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(
+            'Keep',
+            style: TextStyle(
+              color: AppColors.textSecondaryLight,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final text = _reasonController.text.trim();
+            if (text.isEmpty) {
+              setState(() {
+                _errorText = 'Please enter a cancellation reason';
+              });
+              return;
+            }
+            Navigator.of(context).pop(text);
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFDC2626),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: const Text(
+            'Cancel Booking',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
     );
   }
 }
