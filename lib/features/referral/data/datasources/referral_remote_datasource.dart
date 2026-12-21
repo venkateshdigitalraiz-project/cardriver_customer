@@ -20,7 +20,6 @@ class ReferralRemoteDataSourceImpl implements ReferralRemoteDataSource {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      if (token.isNotEmpty) 'Cookie': 'user_token=$token',
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }

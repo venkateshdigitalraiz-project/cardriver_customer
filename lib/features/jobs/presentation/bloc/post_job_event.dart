@@ -12,6 +12,15 @@ class LoadJobChargesEvent extends PostJobEvent {
   const LoadJobChargesEvent();
 }
 
+class JobChargesUpdatedFromCacheEvent extends PostJobEvent {
+  final dynamic charges;
+
+  const JobChargesUpdatedFromCacheEvent(this.charges);
+
+  @override
+  List<Object?> get props => [charges];
+}
+
 class SubmitJobPostEvent extends PostJobEvent {
   final CreateJobRequestEntity request;
 

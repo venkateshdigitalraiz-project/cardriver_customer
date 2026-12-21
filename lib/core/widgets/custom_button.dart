@@ -96,7 +96,7 @@ class _CustomButtonState extends State<CustomButton> {
             child: Center(
               child: _buildChild(
                 context,
-                isEnabled ? const Color(0xFF11141A) : Colors.grey.shade600,
+                isEnabled ? AppColors.white : AppColors.hint,
               ),
             ),
           ),

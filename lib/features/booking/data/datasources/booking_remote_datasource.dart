@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/storage/app_auth_storage.dart';
@@ -41,7 +40,6 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      if (token.isNotEmpty) 'Cookie': 'user_token=$token',
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }
@@ -98,11 +96,11 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
               }
               final chargesModel = ChargesModel.fromJson(merged);
               debugPrint(
-                '🔑 [Charges] paymentConfig -> provider=${chargesModel.paymentConfig?.provider}, '
-                'mode=${chargesModel.paymentConfig?.mode}, '
-                'isEnabled=${chargesModel.paymentConfig?.isEnabled}, '
-                'keyId=${chargesModel.paymentConfig?.keyId}, '
-                'currency=${chargesModel.paymentConfig?.currency}',
+                '🔑 [Charges] paymentConfig -> provider=${chargesModel.paymentConfig.provider}, '
+                'mode=${chargesModel.paymentConfig.mode}, '
+                'isEnabled=${chargesModel.paymentConfig.isEnabled}, '
+                'keyId=${chargesModel.paymentConfig.keyId}, '
+                'currency=${chargesModel.paymentConfig.currency}',
               );
               return chargesModel;
             }

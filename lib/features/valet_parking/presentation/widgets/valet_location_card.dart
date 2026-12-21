@@ -17,9 +17,9 @@ class ValetLocationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF161D29) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF263347) : const Color(0xFFE2E8F0);
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final subColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final borderColor = isDark ? const Color(0xFF263347) : AppColors.border;
+    final titleColor = isDark ? Colors.white : AppColors.textPrimary;
+    final subColor = isDark ? AppColors.hint : AppColors.hint;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -92,7 +92,7 @@ class ValetLocationCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                   ),
@@ -127,14 +127,14 @@ class ValetLocationCard extends StatelessWidget {
                 _buildInfoChip(
                   icon: Icons.access_time_rounded,
                   label: location.operatingHours,
-                  color: isDark ? const Color(0xFF10B981) : const Color(0xFF059669),
+                  color: isDark ? AppColors.secondary : AppColors.secondary,
                 ),
                 const Spacer(),
                 Text(
                   '${location.availableSlots} slots left',
                   style: AppTypography.labelSmall.copyWith(
                     color: location.availableSlots > 5
-                        ? const Color(0xFF10B981)
+                        ? AppColors.secondary
                         : const Color(0xFFFF5722),
                     fontWeight: FontWeight.w700,
                   ),
@@ -153,7 +153,7 @@ class ValetLocationCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.05)
-                        : const Color(0xFFF1F5F9),
+                        : AppColors.background,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

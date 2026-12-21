@@ -442,8 +442,8 @@ class _AddStopoverScreenState extends State<AddStopoverScreen> {
                                 ),
                               ),
                             ),
-                            badgeColor: const Color(0xFF047857),
-                            badgeBgColor: const Color(0xFFD1FAE5),
+                            badgeColor: AppColors.darkGreen,
+                            badgeBgColor: AppColors.lightGreen,
                             label: 'ORIGIN',
                             address: state.hasOrigin
                                 ? state.originAddress!
@@ -471,6 +471,7 @@ class _AddStopoverScreenState extends State<AddStopoverScreen> {
                               physics: const NeverScrollableScrollPhysics(),
                               buildDefaultDragHandles: false,
                               itemCount: state.stopovers.length,
+                              // ignore: deprecated_member_use
                               onReorder: (oldIndex, newIndex) {
                                 context.read<AddStopoverBloc>().add(
                                   ReorderStopoverLocationEvent(
@@ -877,7 +878,7 @@ class _RouteStopTile extends StatelessWidget {
                                   : FontWeight.w600,
                               color: isPlaceholder
                                   ? Colors.grey.shade500
-                                  : const Color(0xFF111827),
+                                  : AppColors.textPrimary,
                               height: 1.25,
                             ),
                           ),
@@ -940,14 +941,14 @@ class _LocationMapButton extends StatelessWidget {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.map_rounded, size: 16, color: Color(0xFF2563EB)),
+                Icon(Icons.map_rounded, size: 16, color: AppColors.info),
                 SizedBox(width: 4),
                 Text(
                   'Map',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF2563EB),
+                    color: AppColors.info,
                   ),
                 ),
               ],

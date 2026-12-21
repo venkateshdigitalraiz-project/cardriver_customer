@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -58,14 +59,14 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             size: 20,
           ),
           onPressed: () => context.pop(),
@@ -74,7 +75,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
           'My Job Posts',
           style: AppTypography.titleMedium.copyWith(
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 18,
           ),
         ),
@@ -83,7 +84,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
           IconButton(
             icon: const Icon(
               Icons.add_circle_outline_rounded,
-              color: Color(0xFF1E3A8A),
+              color: AppColors.info,
             ),
             tooltip: 'Post a New Job',
             onPressed: () async {
@@ -98,7 +99,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1),
+          child: Container(color: AppColors.border, height: 1),
         ),
       ),
       body: BlocConsumer<MyJobsBloc, MyJobsState>(
@@ -132,7 +133,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                     ),
                   ],
                 ),
-                backgroundColor: const Color(0xFF059669),
+                backgroundColor: AppColors.secondary,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -163,7 +164,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                     ),
                   ],
                 ),
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: AppColors.error,
                 behavior: SnackBarBehavior.floating,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -175,7 +176,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
         },
         builder: (context, state) {
           return RefreshIndicator(
-            color: const Color(0xFF1E3A8A),
+            color: AppColors.info,
             onRefresh: () async {
               context.read<MyJobsBloc>().add(
                 const LoadMyJobsEvent(refresh: true),
@@ -212,7 +213,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                     child: Center(
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Color(0xFF1E3A8A),
+                        color: AppColors.info,
                       ),
                     ),
                   )
@@ -253,7 +254,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -269,18 +270,18 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
               title: 'Total Posted',
               value: state.jobs.length.toString(),
               icon: Icons.work_outline_rounded,
-              iconColor: const Color(0xFF2563EB),
+              iconColor: AppColors.info,
               bgColor: const Color(0xFFEFF6FF),
             ),
           ),
-          Container(height: 36, width: 1, color: const Color(0xFFE2E8F0)),
+          Container(height: 36, width: 1, color: AppColors.border),
           Expanded(
             child: _buildStatItem(
               title: 'Active Jobs',
               value: state.activeJobsCount.toString(),
               icon: Icons.check_circle_outline_rounded,
-              iconColor: const Color(0xFF059669),
-              bgColor: const Color(0xFFECFDF5),
+              iconColor: AppColors.secondary,
+              bgColor: AppColors.lightGreen,
             ),
           ),
         ],
@@ -293,7 +294,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -306,7 +307,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
         controller: _searchController,
         style: const TextStyle(
           fontSize: 14,
-          color: Color(0xFF0F172A),
+          color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
         ),
         textInputAction: TextInputAction.search,
@@ -329,19 +330,19 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
           hintText: 'Search by job title, location, or Job ID...',
           hintStyle: const TextStyle(
             fontSize: 13.5,
-            color: Color(0xFF94A3B8),
+            color: AppColors.hint,
             fontWeight: FontWeight.w500,
           ),
           prefixIcon: const Icon(
             Icons.search_rounded,
-            color: Color(0xFF1E3A8A),
+            color: AppColors.info,
             size: 22,
           ),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
                   icon: const Icon(
                     Icons.close_rounded,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                     size: 18,
                   ),
                   onPressed: () {
@@ -391,14 +392,14 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
               ),
             ),
             Text(
               title,
               style: const TextStyle(
                 fontSize: 11,
-                color: Color(0xFF64748B),
+                color: AppColors.hint,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -433,10 +434,10 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                   );
                 }
               },
-              selectedColor: const Color(0xFF1E3A8A),
+              selectedColor: AppColors.info,
               backgroundColor: Colors.white,
               labelStyle: TextStyle(
-                color: isSelected ? Colors.white : const Color(0xFF475569),
+                color: isSelected ? Colors.white : AppColors.textSecondary,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 12,
               ),
@@ -444,8 +445,8 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(
                   color: isSelected
-                      ? const Color(0xFF1E3A8A)
-                      : const Color(0xFFE2E8F0),
+                      ? AppColors.info
+                      : AppColors.border,
                 ),
               ),
             ),
@@ -483,7 +484,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: AppColors.border),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.03),
@@ -507,7 +508,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.background,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -515,7 +516,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
+                          color: AppColors.textSecondary,
                           fontFamily: 'monospace',
                         ),
                       ),
@@ -574,7 +575,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                   height: 1.25,
                 ),
                 maxLines: 2,
@@ -590,7 +591,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF059669),
+                      color: AppColors.secondary,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -609,7 +610,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF1D4ED8),
+                        color: AppColors.info,
                       ),
                     ),
                   ),
@@ -623,7 +624,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                   const Icon(
                     Icons.location_on_rounded,
                     size: 15,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                   const SizedBox(width: 5),
                   Expanded(
@@ -634,7 +635,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF334155),
+                        color: AppColors.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -650,7 +651,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                   const Icon(
                     Icons.calendar_today_rounded,
                     size: 14,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -658,7 +659,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF475569),
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ],
@@ -671,15 +672,15 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFF1F5F9)),
+                    border: Border.all(color: AppColors.background),
                   ),
                   child: Text(
                     job.description,
                     style: const TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFF64748B),
+                      color: AppColors.hint,
                       height: 1.35,
                     ),
                     maxLines: 2,
@@ -691,7 +692,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
 
               // Card Footer: Posted Date
               if (job.formattedCreatedAt.isNotEmpty) ...[
-                const Divider(height: 14, color: Color(0xFFF1F5F9)),
+                const Divider(height: 14, color: AppColors.background),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -699,7 +700,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                       'Posted on ${job.formattedCreatedAt}',
                       style: const TextStyle(
                         fontSize: 10.5,
-                        color: Color(0xFF94A3B8),
+                        color: AppColors.hint,
                       ),
                     ),
                     Row(
@@ -708,7 +709,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                         const Icon(
                           Icons.verified_rounded,
                           size: 13,
-                          color: Color(0xFF10B981),
+                          color: AppColors.secondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -754,7 +755,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
         ),
         child: const CircularProgressIndicator(
           strokeWidth: 2,
-          color: Color(0xFFDC2626),
+          color: AppColors.error,
         ),
       );
     }
@@ -774,7 +775,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
           child: const Icon(
             Icons.delete_outline_rounded,
             size: 17,
-            color: Color(0xFFDC2626),
+            color: AppColors.error,
           ),
         ),
       ),
@@ -802,7 +803,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                 ),
                 child: const Icon(
                   Icons.delete_outline_rounded,
-                  color: Color(0xFFDC2626),
+                  color: AppColors.error,
                   size: 22,
                 ),
               ),
@@ -813,7 +814,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -838,9 +839,9 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
@@ -850,7 +851,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: Color(0xFF1E3A8A),
+                        color: AppColors.info,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -860,7 +861,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 12.5,
-                          color: Color(0xFF334155),
+                          color: AppColors.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -872,7 +873,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
               const SizedBox(height: 10),
               const Text(
                 'This listing will be permanently removed.',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+                style: TextStyle(fontSize: 11.5, color: AppColors.hint),
               ),
             ],
           ),
@@ -881,7 +882,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF64748B),
+                foregroundColor: AppColors.hint,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,
@@ -898,7 +899,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                 context.read<MyJobsBloc>().add(DeleteMyJobEvent(targetJobId));
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: AppColors.error,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
@@ -924,16 +925,16 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
     switch (status.toLowerCase()) {
       case 'active':
       case 'open':
-        return const Color(0xFF059669);
+        return AppColors.secondary;
       case 'pending':
-        return const Color(0xFFD97706);
+        return AppColors.darkOrange;
       case 'closed':
       case 'completed':
-        return const Color(0xFF64748B);
+        return AppColors.hint;
       case 'cancelled':
-        return const Color(0xFFDC2626);
+        return AppColors.error;
       default:
-        return const Color(0xFF2563EB);
+        return AppColors.info;
     }
   }
 
@@ -941,12 +942,12 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
     switch (status.toLowerCase()) {
       case 'active':
       case 'open':
-        return const Color(0xFFECFDF5);
+        return AppColors.lightGreen;
       case 'pending':
-        return const Color(0xFFFFFBEB);
+        return AppColors.lightOrange;
       case 'closed':
       case 'completed':
-        return const Color(0xFFF1F5F9);
+        return AppColors.background;
       case 'cancelled':
         return const Color(0xFFFEF2F2);
       default:
@@ -964,13 +965,13 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E3A8A).withValues(alpha: 0.08),
+                color: AppColors.info.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.work_outline_rounded,
                 size: 48,
-                color: Color(0xFF1E3A8A),
+                color: AppColors.info,
               ),
             ),
             const SizedBox(height: 18),
@@ -978,7 +979,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
               'No Job Posts Yet',
               style: AppTypography.titleMedium.copyWith(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 18,
               ),
             ),
@@ -986,7 +987,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
             const Text(
               'You have not posted any driver job requirements yet. Post one to reach verified drivers.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF64748B), fontSize: 12.5),
+              style: TextStyle(color: AppColors.hint, fontSize: 12.5),
             ),
             const SizedBox(height: 22),
             ElevatedButton.icon(
@@ -1004,7 +1005,7 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E3A8A),
+                backgroundColor: AppColors.info,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 22,
@@ -1038,14 +1039,14 @@ class _MyJobPostsViewState extends State<_MyJobPostsView> {
               'Unable to Load Jobs',
               style: AppTypography.titleMedium.copyWith(
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               error,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+              style: const TextStyle(color: AppColors.hint, fontSize: 12),
             ),
             const SizedBox(height: 18),
             OutlinedButton(

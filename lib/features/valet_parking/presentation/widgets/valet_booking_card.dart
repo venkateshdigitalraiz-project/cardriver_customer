@@ -19,22 +19,22 @@ class ValetBookingCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF161D29) : Colors.white;
     final borderColor =
-        isDark ? const Color(0xFF263347) : const Color(0xFFE2E8F0);
-    final textCol = isDark ? Colors.white : const Color(0xFF0F172A);
+        isDark ? const Color(0xFF263347) : AppColors.border;
+    final textCol = isDark ? Colors.white : AppColors.textPrimary;
     final subTextCol =
-        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+        isDark ? AppColors.hint : AppColors.hint;
 
     final isCompleted = booking.isCompleted;
     final isInProgress = booking.isInProgress;
 
     final statusBg = isCompleted
-        ? const Color(0xFF10B981).withValues(alpha: 0.15)
+        ? AppColors.secondary.withValues(alpha: 0.15)
         : isInProgress
             ? AppColors.primary.withValues(alpha: 0.2)
             : const Color(0xFF38BDF8).withValues(alpha: 0.15);
 
     final statusTextCol = isCompleted
-        ? const Color(0xFF10B981)
+        ? AppColors.secondary
         : isInProgress
             ? AppColors.primary
             : const Color(0xFF38BDF8);
@@ -194,7 +194,7 @@ class ValetBookingCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isDark
                         ? const Color(0xFF0F141D)
-                        : const Color(0xFFF8FAFC),
+                        : AppColors.background,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -259,13 +259,13 @@ class ValetBookingCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                            color: AppColors.secondary.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.group_rounded,
                             size: 14,
-                            color: Color(0xFF10B981),
+                            color: AppColors.secondary,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -292,7 +292,7 @@ class ValetBookingCard extends StatelessWidget {
                           booking.paymentStatus.toUpperCase(),
                           style: AppTypography.labelSmall.copyWith(
                             color: booking.isPaid
-                                ? const Color(0xFF10B981)
+                                ? AppColors.secondary
                                 : const Color(0xFFFF9800),
                             fontSize: 10,
                             fontWeight: FontWeight.w700,

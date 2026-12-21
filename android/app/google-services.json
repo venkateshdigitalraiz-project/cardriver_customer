@@ -1,21 +1,40 @@
 {
   "project_info": {
-    "project_number": "538470397018",
-    "project_id": "driverbooking-4b700",
-    "storage_bucket": "driverbooking-4b700.firebasestorage.app"
+    "project_number": "1079703962866",
+    "project_id": "drivonix-bf486",
+    "storage_bucket": "drivonix-bf486.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:538470397018:android:8a5cfe2d11216f0c399463",
+        "mobilesdk_app_id": "1:1079703962866:android:b1b4327a396671d8dabc6b",
         "android_client_info": {
-          "package_name": "com.example.cardriver_customer"
+          "package_name": "com.drivonix.driver"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBvtvOKWHImzzkLKYN2eAuLBG1wMS4hm80"
+          "current_key": "AIzaSyAgHTXaLpeY9Av6E4lCb2eoilxbIfN_aIo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1079703962866:android:d4b43654a9464923dabc6b",
+        "android_client_info": {
+          "package_name": "com.drivonix.user"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAgHTXaLpeY9Av6E4lCb2eoilxbIfN_aIo"
         }
       ],
       "services": {

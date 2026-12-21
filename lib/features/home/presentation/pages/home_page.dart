@@ -3,11 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/socket_service.dart';
 import '../../domain/usecases/get_home_data_usecase.dart';
+import '../../../booking/domain/entities/charges_entity.dart';
 import '../../../booking/domain/usecases/get_charges_usecase.dart';
 import '../../domain/entities/home_banner_item.dart';
 import '../bloc/home_bloc.dart';
@@ -31,10 +33,10 @@ class HomePage extends StatelessWidget {
         // Ensure socket is connected once user lands on HomePage
         CustomerSocketService().connect();
 
-        // Pre-fetch common charges only once on HomePage initialization
+        // Pre-fetch common charges with forceRefresh so latest admin values are loaded
         try {
           final getChargesUseCase = ctx.read<GetChargesUseCase>();
-          getChargesUseCase();
+          getChargesUseCase(forceRefresh: true);
         } catch (e) {
           debugPrint('⚠️ [HomePage] Could not pre-fetch charges: $e');
         }
@@ -56,9 +58,9 @@ class _HomePageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.background,
       body: RefreshIndicator(
-        color: const Color(0xFFFFB800),
+        color: AppColors.primary,
         onRefresh: () async {
           debugPrint(
             '🔄 [HomePage] User triggered pull-to-refresh -> Reloading home data from API...',
@@ -132,87 +134,91 @@ class _HomePageView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Custom App Bar
-                      Stack(
-                        alignment: Alignment.center,
+                      Row(
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFFBE74D),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.drive_eta,
-                                  color: Colors.black87,
-                                  size: 16,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text.rich(
-                                TextSpan(
-                                  text: 'Driver',
-                                  style: AppTypography.titleMedium.copyWith(
-                                    fontWeight: FontWeight.w900,
-                                    height: 1,
-                                    color: Colors.white,
-                                  ),
-                                  children: [
-                                    TextSpan(
-                                      text: ' on Hire',
-                                      style: AppTypography.titleMedium.copyWith(
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
+                          Expanded(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                IconButton(
-                                  tooltip: 'WhatsApp Helpline',
-                                  icon: Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF25D366),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const FaIcon(
-                                      FontAwesomeIcons.whatsapp,
-                                      color: Colors.white,
-                                      size: 16,
-                                    ),
+                                Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
                                   ),
-                                  onPressed: () {
-                                    context.read<HomeBloc>().add(
-                                      OpenWhatsAppSupportEvent(),
-                                    );
-                                  },
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
+                                  child: const Icon(
+                                    Icons.drive_eta,
+                                    color: AppColors.white,
+                                    size: 16,
+                                  ),
                                 ),
-                                const SizedBox(width: 14),
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.logout,
-                                    color: Colors.white,
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      text: 'Driver',
+                                      style: AppTypography.titleMedium.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        height: 1,
+                                        color: AppColors.card,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: ' on Hire',
+                                          style: AppTypography.titleMedium
+                                              .copyWith(
+                                                fontWeight: FontWeight.w500,
+                                                color: Colors.white70,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  onPressed: () {
-                                    context.go(AppRoutes.login);
-                                  },
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
                                 ),
                               ],
                             ),
+                          ),
+                          const SizedBox(width: 12),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'WhatsApp Helpline',
+                                icon: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF25D366),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const FaIcon(
+                                    FontAwesomeIcons.whatsapp,
+                                    color: AppColors.card,
+                                    size: 16,
+                                  ),
+                                ),
+                                onPressed: () {
+                                  context.read<HomeBloc>().add(
+                                    OpenWhatsAppSupportEvent(),
+                                  );
+                                },
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                              const SizedBox(width: 12),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.logout,
+                                  color: AppColors.card,
+                                ),
+                                onPressed: () {
+                                  context.go(AppRoutes.login);
+                                },
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -240,11 +246,15 @@ class _HomePageView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFBE74D), // Yellow from image
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.28),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
+            color: AppColors.black.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -253,15 +263,15 @@ class _HomePageView extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.08),
+            padding: const EdgeInsets.all(9),
+            decoration: const BoxDecoration(
+              color: AppColors.lightOrange,
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.location_on,
-              color: Colors.black87,
-              size: 24,
+              Icons.location_on_rounded,
+              color: AppColors.primary,
+              size: 22,
             ),
           ),
           const SizedBox(width: 14),
@@ -273,7 +283,7 @@ class _HomePageView extends StatelessWidget {
                   '617, Kukatpally, Hyderabad',
                   style: AppTypography.labelMedium.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: Colors.black87,
+                    color: AppColors.textPrimary,
                     fontSize: 14,
                   ),
                   maxLines: 1,
@@ -283,7 +293,7 @@ class _HomePageView extends StatelessWidget {
                 Text(
                   'Telangana, 500072, India',
                   style: AppTypography.bodySmall.copyWith(
-                    color: Colors.black54,
+                    color: AppColors.hint,
                     fontWeight: FontWeight.w500,
                     fontSize: 12,
                   ),
@@ -305,12 +315,12 @@ class _HomePageView extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.card,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
+          border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: AppColors.black.withValues(alpha: 0.04),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -325,12 +335,12 @@ class _HomePageView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFE8F5E9),
+                    color: AppColors.lightGreen,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.verified_user_rounded,
-                    color: Color(0xFF2E7D32),
+                    color: AppColors.secondary,
                     size: 20,
                   ),
                 ),
@@ -343,7 +353,7 @@ class _HomePageView extends StatelessWidget {
                         'Professional & Police Verified Drivers',
                         style: AppTypography.labelLarge.copyWith(
                           fontWeight: FontWeight.w900,
-                          color: Colors.black87,
+                          color: AppColors.textPrimary,
                           fontSize: 13,
                         ),
                       ),
@@ -351,7 +361,7 @@ class _HomePageView extends StatelessWidget {
                       Text(
                         'Experienced drivers for your safe journey',
                         style: AppTypography.bodySmall.copyWith(
-                          color: Colors.black54,
+                          color: AppColors.hint,
                           fontSize: 11,
                         ),
                       ),
@@ -364,11 +374,11 @@ class _HomePageView extends StatelessWidget {
             // Attached Local and Outstation Cards
             Builder(
               builder: (context) {
-                final charges = ChargesCache.instance.charges;
-                final localPrice =
-                    charges?.local.oneWay.morningHours.customerPrice ?? 0;
-                final outstationPrice =
-                    charges?.outstation.oneWay.customerPrice ?? 0;
+                //   final charges = ChargesCache.instance.charges;
+                // final localPrice =
+                //     charges?.local.oneWay.morningHours.customerPrice ?? 0;
+                // final outstationPrice =
+                //     charges?.outstation.oneWay.customerPrice ?? 0;
                 return Row(
                   children: [
                     // Local Card
@@ -376,18 +386,15 @@ class _HomePageView extends StatelessWidget {
                       child: _buildServiceOptionCard(
                         context: context,
                         title: 'Local',
-                        subtitle: localPrice > 0
-                            ? 'Within city • From ₹${localPrice.round()}'
-                            : 'Within city • Hourly driver',
+                        // subtitle: localPrice > 0
+                        //     ? 'Within city • From ₹${localPrice.round()}'
+                        //     : 'Within city • Hourly driver',
                         icon: Icons.directions_car_filled_rounded,
-                        primaryColor: const Color(0xFF266475),
-                        bgColor: const Color(0xFFF2F8F9),
+                        primaryColor: AppColors.secondary,
+                        bgColor: AppColors.lightGreen,
                         imagePath: 'assets/images/local.png',
                         onTap: () {
-                          context.push(
-                            AppRoutes.bookingWizard,
-                            extra: 'Local',
-                          );
+                          context.push(AppRoutes.bookingWizard, extra: 'Local');
                         },
                       ),
                     ),
@@ -397,12 +404,12 @@ class _HomePageView extends StatelessWidget {
                       child: _buildServiceOptionCard(
                         context: context,
                         title: 'Outstation',
-                        subtitle: outstationPrice > 0
-                            ? 'Intercity • From ₹${outstationPrice.round()}'
-                            : 'Intercity • Outstation driver',
+                        // subtitle: outstationPrice > 0
+                        //     ? 'Intercity • From ₹${outstationPrice.round()}'
+                        //     : 'Intercity • Outstation driver',
                         icon: Icons.alt_route_rounded,
-                        primaryColor: const Color(0xFFE65100),
-                        bgColor: const Color(0xFFFFF3E0),
+                        primaryColor: AppColors.primary,
+                        bgColor: AppColors.lightOrange,
                         imagePath: 'assets/images/outstation.png',
                         onTap: () {
                           context.push(
@@ -425,7 +432,7 @@ class _HomePageView extends StatelessWidget {
   Widget _buildServiceOptionCard({
     required BuildContext context,
     required String title,
-    required String subtitle,
+    // required String subtitle,
     required IconData icon,
     required Color primaryColor,
     required Color bgColor,
@@ -468,18 +475,18 @@ class _HomePageView extends StatelessWidget {
               title,
               style: AppTypography.labelLarge.copyWith(
                 fontWeight: FontWeight.w800,
-                color: Colors.black87,
+                color: AppColors.textPrimary,
                 fontSize: 15,
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: AppTypography.bodySmall.copyWith(
-                color: Colors.black54,
-                fontSize: 11,
-              ),
-            ),
+            // Text(
+            //   subtitle,
+            //   style: AppTypography.bodySmall.copyWith(
+            //     color: AppColors.hint,
+            //     fontSize: 11,
+            //   ),
+            // ),
           ],
         ),
       ),
@@ -496,12 +503,12 @@ class _HomePageView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
+              border: Border.all(color: AppColors.border),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
+                  color: AppColors.black.withValues(alpha: 0.04),
                   blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
@@ -523,15 +530,13 @@ class _HomePageView extends StatelessWidget {
                       // Simple, clean circular service icon
                       Container(
                         padding: const EdgeInsets.all(11),
-                        decoration: BoxDecoration(
-                          color: const Color(
-                            0xFFFBE74D,
-                          ).withValues(alpha: 0.22),
+                        decoration: const BoxDecoration(
+                          color: AppColors.lightOrange,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.local_parking_rounded,
-                          color: Colors.black87,
+                          color: AppColors.primary,
                           size: 24,
                         ),
                       ),
@@ -549,7 +554,7 @@ class _HomePageView extends StatelessWidget {
                                     'Valet Event Booking',
                                     style: AppTypography.labelLarge.copyWith(
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.black87,
+                                      color: AppColors.textPrimary,
                                       fontSize: 15,
                                     ),
                                     maxLines: 1,
@@ -564,15 +569,13 @@ class _HomePageView extends StatelessWidget {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFF10B981,
-                                      ).withValues(alpha: 0.15),
+                                      color: AppColors.lightGreen,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
                                       bookingData?.bookingId ?? 'BOOKED',
                                       style: const TextStyle(
-                                        color: Color(0xFF047857),
+                                        color: AppColors.darkGreen,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 10,
                                         fontFamily: 'monospace',
@@ -583,19 +586,30 @@ class _HomePageView extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 3),
-                            Text(
-                              hasBooking
-                                  ? '${(bookingData?.eventName.isNotEmpty ?? false) ? bookingData!.eventName : "Valet Event"} • View details'
-                                  : ((ChargesCache.instance.charges?.valetParking.customerPrice ?? 0) > 0
-                                      ? 'Weddings & events • From ₹${ChargesCache.instance.charges!.valetParking.customerPrice.round()}'
-                                      : 'Weddings & corporate events'),
-                              style: AppTypography.bodySmall.copyWith(
-                                color: Colors.black54,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            ValueListenableBuilder<ChargesEntity?>(
+                              valueListenable: ChargesCache.instance.notifier,
+                              builder: (context, liveCharges, _) {
+                                final valetPrice =
+                                    (liveCharges ??
+                                            ChargesCache.instance.charges)
+                                        ?.valetParking
+                                        .customerPrice ??
+                                    0;
+                                return Text(
+                                  hasBooking
+                                      ? '${(bookingData?.eventName.isNotEmpty ?? false) ? bookingData!.eventName : "Valet Event"} • View details'
+                                      : (valetPrice > 0
+                                            ? 'Weddings & events • From ₹${valetPrice.round()}'
+                                            : 'Weddings & corporate events'),
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.hint,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -609,11 +623,11 @@ class _HomePageView extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFBE74D),
+                          color: AppColors.primary,
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
+                              color: AppColors.primary.withValues(alpha: 0.25),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -626,14 +640,14 @@ class _HomePageView extends StatelessWidget {
                               hasBooking ? 'View' : 'Book',
                               style: AppTypography.labelSmall.copyWith(
                                 fontWeight: FontWeight.w900,
-                                color: Colors.black87,
+                                color: AppColors.white,
                                 fontSize: 12.5,
                               ),
                             ),
                             const SizedBox(width: 4),
                             const Icon(
                               Icons.arrow_forward_rounded,
-                              color: Colors.black87,
+                              color: AppColors.white,
                               size: 14,
                             ),
                           ],
@@ -661,7 +675,7 @@ class _HomePageView extends StatelessWidget {
           value: homeBloc,
           child: Container(
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppColors.card,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
             ),
             padding: EdgeInsets.only(
@@ -679,7 +693,7 @@ class _HomePageView extends StatelessWidget {
                     width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppColors.border,
                       borderRadius: BorderRadius.circular(2.5),
                     ),
                   ),
@@ -711,12 +725,12 @@ class _HomePageView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
+              border: Border.all(color: AppColors.border),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
+                  color: AppColors.black.withValues(alpha: 0.04),
                   blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
@@ -735,16 +749,16 @@ class _HomePageView extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      // Indigo/navy circular icon badge matching Valet card styling
+                      // Green circular icon badge matching DRIVONIX theme
                       Container(
                         padding: const EdgeInsets.all(11),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1E3A8A).withValues(alpha: 0.1),
+                        decoration: const BoxDecoration(
+                          color: AppColors.lightGreen,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.badge_rounded,
-                          color: Color(0xFF1E3A8A),
+                          color: AppColors.secondary,
                           size: 24,
                         ),
                       ),
@@ -762,7 +776,7 @@ class _HomePageView extends StatelessWidget {
                                     'Post for Driver Job',
                                     style: AppTypography.labelLarge.copyWith(
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.black87,
+                                      color: AppColors.textPrimary,
                                       fontSize: 15,
                                     ),
                                     maxLines: 1,
@@ -777,14 +791,13 @@ class _HomePageView extends StatelessWidget {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF10B981)
-                                          .withValues(alpha: 0.15),
+                                      color: AppColors.lightGreen,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
                                       jobData?.jobId ?? 'POSTED',
                                       style: const TextStyle(
-                                        color: Color(0xFF047857),
+                                        color: AppColors.darkGreen,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 10,
                                         fontFamily: 'monospace',
@@ -797,7 +810,8 @@ class _HomePageView extends StatelessWidget {
                             const SizedBox(height: 3),
                             Builder(
                               builder: (context) {
-                                final jobs = ChargesCache
+                                final jobs =
+                                    ChargesCache
                                         .instance
                                         .charges
                                         ?.permanentJobs ??
@@ -814,10 +828,10 @@ class _HomePageView extends StatelessWidget {
                                   hasJob
                                       ? '${jobData?.jobTitle ?? "Job Requirement"} • Active'
                                       : (minSalary > 0
-                                          ? 'Permanent or monthly driver • From ₹$minSalary/mo'
-                                          : 'Permanent or monthly driver'),
+                                            ? 'Permanent or monthly driver • From ₹$minSalary/mo'
+                                            : 'Permanent or monthly driver'),
                                   style: AppTypography.bodySmall.copyWith(
-                                    color: Colors.black54,
+                                    color: AppColors.hint,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -838,11 +852,13 @@ class _HomePageView extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E3A8A),
+                          color: AppColors.secondary,
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF1E3A8A).withValues(alpha: 0.2),
+                              color: AppColors.secondary.withValues(
+                                alpha: 0.25,
+                              ),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -855,14 +871,14 @@ class _HomePageView extends StatelessWidget {
                               hasJob ? 'View' : 'Post',
                               style: AppTypography.labelSmall.copyWith(
                                 fontWeight: FontWeight.w900,
-                                color: Colors.white,
+                                color: AppColors.card,
                                 fontSize: 12.5,
                               ),
                             ),
                             const SizedBox(width: 4),
                             const Icon(
                               Icons.arrow_forward_rounded,
-                              color: Colors.white,
+                              color: AppColors.card,
                               size: 14,
                             ),
                           ],
@@ -898,7 +914,7 @@ class _HomePageView extends StatelessWidget {
                 'Suggestions',
                 style: AppTypography.titleLarge.copyWith(
                   fontWeight: FontWeight.w900,
-                  color: Colors.black87,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ),
@@ -929,7 +945,7 @@ class _HomePageView extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
+                              color: AppColors.black.withValues(alpha: 0.08),
                               blurRadius: 15,
                               offset: const Offset(0, 8),
                             ),
@@ -946,13 +962,13 @@ class _HomePageView extends StatelessWidget {
                                 loadingBuilder: (context, child, progress) {
                                   if (progress == null) return child;
                                   return Container(
-                                    color: const Color(0xFFF1F8FF),
+                                    color: AppColors.lightOrange,
                                     child: const Center(
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
                                         valueColor:
                                             AlwaysStoppedAnimation<Color>(
-                                              Color(0xFF266475),
+                                              AppColors.primary,
                                             ),
                                       ),
                                     ),
@@ -1018,9 +1034,7 @@ class _HomePageView extends StatelessWidget {
                     height: 8,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(4),
-                      color: isActive
-                          ? const Color(0xFFFBE74D)
-                          : Colors.grey.shade300,
+                      color: isActive ? AppColors.primary : AppColors.border,
                     ),
                   );
                 }),
@@ -1040,14 +1054,15 @@ class _HomePageView extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
         gradient: const LinearGradient(
-          colors: [Color(0xFFF1F8FF), Color(0xFFFDE4F2)],
+          colors: [AppColors.lightOrange, AppColors.white],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: AppColors.black.withValues(alpha: 0.05),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -1067,7 +1082,7 @@ class _HomePageView extends StatelessWidget {
                   Text(
                     banner.title.isNotEmpty ? banner.title : 'Explore In-city',
                     style: AppTypography.titleLarge.copyWith(
-                      color: Colors.black87,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w900,
                     ),
                     maxLines: 1,
@@ -1079,7 +1094,7 @@ class _HomePageView extends StatelessWidget {
                         ? banner.subtitle
                         : 'Across town, around the corner, and everywhere in between.',
                     style: AppTypography.bodySmall.copyWith(
-                      color: Colors.black54,
+                      color: AppColors.hint,
                       height: 1.4,
                       fontSize: 11,
                     ),
@@ -1098,13 +1113,13 @@ class _HomePageView extends StatelessWidget {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF266475),
+                        color: AppColors.primary,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         'Book Now',
                         style: AppTypography.labelMedium.copyWith(
-                          color: Colors.white,
+                          color: AppColors.card,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1133,7 +1148,7 @@ class _HomePageView extends StatelessWidget {
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF266475),
+                                  AppColors.primary,
                                 ),
                               ),
                             ),
@@ -1148,7 +1163,7 @@ class _HomePageView extends StatelessWidget {
                           child: const Icon(
                             Icons.location_city,
                             size: 60,
-                            color: Color(0xFF266475),
+                            color: AppColors.primary,
                           ),
                         ),
                       )
@@ -1161,7 +1176,7 @@ class _HomePageView extends StatelessWidget {
                         child: const Icon(
                           Icons.location_city,
                           size: 60,
-                          color: Color(0xFF266475),
+                          color: AppColors.primary,
                         ),
                       ),
               ),
@@ -1181,14 +1196,15 @@ class _HomePageView extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
         gradient: const LinearGradient(
-          colors: [Color(0xFFF1F8FF), Color(0xFFFDE4F2)],
+          colors: [AppColors.lightOrange, AppColors.white],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: AppColors.black.withValues(alpha: 0.05),
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
@@ -1207,7 +1223,7 @@ class _HomePageView extends StatelessWidget {
                   Text(
                     title,
                     style: AppTypography.titleLarge.copyWith(
-                      color: Colors.black87,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -1215,7 +1231,7 @@ class _HomePageView extends StatelessWidget {
                   Text(
                     subtitle,
                     style: AppTypography.bodySmall.copyWith(
-                      color: Colors.black54,
+                      color: AppColors.hint,
                       height: 1.4,
                       fontSize: 11,
                     ),
@@ -1232,13 +1248,13 @@ class _HomePageView extends StatelessWidget {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF266475),
+                        color: AppColors.primary,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         'Book Now',
                         style: AppTypography.labelMedium.copyWith(
-                          color: Colors.white,
+                          color: AppColors.card,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1260,7 +1276,7 @@ class _HomePageView extends StatelessWidget {
                   child: const Icon(
                     Icons.location_city,
                     size: 60,
-                    color: Color(0xFF266475),
+                    color: AppColors.primary,
                   ),
                 ),
               ),
@@ -1356,7 +1372,7 @@ class _HeroBannerImage extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: _heroHeight,
-      color: const Color(0xFF1B2838),
+      color: AppColors.black,
       child: Image.network(
         resolvedUrl,
         fit: BoxFit.cover,
@@ -1371,7 +1387,7 @@ class _HeroBannerImage extends StatelessWidget {
           return Container(
             width: double.infinity,
             height: _heroHeight,
-            color: const Color(0xFF1B2838),
+            color: AppColors.black,
           );
         },
         loadingBuilder: (context, child, loadingProgress) {
@@ -1379,7 +1395,7 @@ class _HeroBannerImage extends StatelessWidget {
           return Container(
             width: double.infinity,
             height: _heroHeight,
-            color: const Color(0xFF1B2838),
+            color: AppColors.black,
             child: Center(
               child: CircularProgressIndicator(
                 strokeWidth: 2,
@@ -1401,7 +1417,7 @@ class _HeroBannerImage extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: _heroHeight,
-      color: const Color(0xFF1B2838),
+      color: AppColors.black,
       child: Image.asset(
         'assets/images/highway_cars_upward.gif',
         fit: BoxFit.cover,
@@ -1411,7 +1427,7 @@ class _HeroBannerImage extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => Container(
           width: double.infinity,
           height: _heroHeight,
-          color: const Color(0xFF1B2838),
+          color: AppColors.black,
         ),
       ),
     );

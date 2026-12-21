@@ -95,7 +95,21 @@ class UpdateTripTypeEvent extends BookingFlowEvent {
 }
 
 class FetchChargesEvent extends BookingFlowEvent {
-  const FetchChargesEvent();
+  final bool forceRefresh;
+
+  const FetchChargesEvent({this.forceRefresh = false});
+
+  @override
+  List<Object?> get props => [forceRefresh];
+}
+
+class ChargesUpdatedFromCacheEvent extends BookingFlowEvent {
+  final dynamic charges;
+
+  const ChargesUpdatedFromCacheEvent(this.charges);
+
+  @override
+  List<Object?> get props => [charges];
 }
 
 class UpdateRapidoChargesEvent extends BookingFlowEvent {

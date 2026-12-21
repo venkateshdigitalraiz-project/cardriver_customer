@@ -40,9 +40,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         ApiEndpoints.profile,
         options: Options(headers: {
           'Content-Type': 'application/json',
-          if (authCookie.isNotEmpty) 'Cookie': authCookie,
-          // Add dummy Bearer token if API specifically requires it, but usually cookie is enough
-          // if not handled properly by backend. If the backend needs Bearer token, we extract it.
           if (authCookie.contains('user_token='))
             'Authorization': 'Bearer ${authCookie.split('user_token=').last.split(';').first}',
         }),
@@ -91,7 +88,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         ApiEndpoints.profile,
         options: Options(headers: {
           'Content-Type': 'application/json',
-          if (authCookie.isNotEmpty) 'Cookie': authCookie,
           if (authCookie.contains('user_token='))
             'Authorization': 'Bearer ${authCookie.split('user_token=').last.split(';').first}',
         }),

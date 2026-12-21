@@ -89,18 +89,17 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     _paymentMethodController = TextEditingController();
 
     _personController.addListener(_updateCustomerPrice);
+    ChargesCache.instance.notifier.addListener(_onChargesUpdated);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      if (ChargesCache.instance.charges == null) {
-        try {
-          await context.read<GetChargesUseCase>()();
-          if (mounted) setState(() {});
-        } catch (e) {
-          debugPrint(
-            '⚠️ [ValetEventBookingCard] Failed to preload charges: $e',
-          );
-        }
+      try {
+        await context.read<GetChargesUseCase>()(forceRefresh: true);
+        if (mounted) setState(() {});
+      } catch (e) {
+        debugPrint(
+          '⚠️ [ValetEventBookingCard] Failed to preload charges: $e',
+        );
       }
     });
   }
@@ -126,8 +125,15 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     setState(() {});
   }
 
+  void _onChargesUpdated() {
+    if (!mounted) return;
+    _updateCustomerPrice();
+    setState(() {});
+  }
+
   @override
   void dispose() {
+    ChargesCache.instance.notifier.removeListener(_onChargesUpdated);
     _personController.removeListener(_updateCustomerPrice);
     _eventNameController.dispose();
     _eventTypeController.dispose();
@@ -172,10 +178,10 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFFFFB800),
+              primary: AppColors.primary,
               onPrimary: Colors.black87,
               surface: Colors.white,
-              onSurface: Color(0xFF0F172A),
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -219,10 +225,10 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFFFFB800),
+              primary: AppColors.primary,
               onPrimary: Colors.black87,
               surface: Colors.white,
-              onSurface: Color(0xFF0F172A),
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -367,7 +373,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               ),
             ],
           ),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 3),
         ),
@@ -392,7 +398,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               ),
             ],
           ),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 3),
         ),
@@ -446,7 +452,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               ),
             ],
           ),
-          backgroundColor: Color(0xFFDC2626),
+          backgroundColor: AppColors.error,
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 3),
         ),
@@ -520,235 +526,6 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     context.read<HomeBloc>().add(SubmitValetEventBooking(booking));
   }
 
-  void _showValetPaymentMethodSheet(BuildContext rootContext) {
-    String tempSelected = _selectedPaymentMethod == 'razorpay'
-        ? 'razorpay'
-        : 'cash';
-
-    showModalBottomSheet<void>(
-      context: rootContext,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return SafeArea(
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Select Payment Method',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF1E1E24),
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Choose how you would like to pay for valet',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black54,
-                              ),
-                            ),
-                          ],
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: Colors.grey.shade600,
-                            size: 22,
-                          ),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    _buildPaymentRadioTile(
-                      value: 'cash',
-                      groupValue: tempSelected,
-                      title: 'Cash Payment',
-                      subtitle: 'Pay directly after your event',
-                      icon: Icons.payments_rounded,
-                      iconColor: const Color(0xFF15803D),
-                      onChanged: (val) {
-                        setModalState(() => tempSelected = val);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _buildPaymentRadioTile(
-                      value: 'razorpay',
-                      groupValue: tempSelected,
-                      title: 'Razorpay Payment',
-                      subtitle:
-                          'Pay online securely via UPI, Card or NetBanking',
-                      icon: Icons.account_balance_wallet_rounded,
-                      iconColor: const Color(0xFF4338CA),
-                      onChanged: (val) {
-                        setModalState(() => tempSelected = val);
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          setState(() {
-                            _selectedPaymentMethod = tempSelected;
-                            _paymentMethodController.text =
-                                tempSelected == 'razorpay' ? 'online' : 'cash';
-                          });
-                          final booking = _validateAndBuildValetBooking(
-                            paymentMethod: tempSelected == 'razorpay'
-                                ? 'online'
-                                : 'cash',
-                          );
-                          if (booking != null) {
-                            rootContext.read<HomeBloc>().add(
-                              SubmitValetEventBooking(booking),
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E1E24),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Text(
-                          tempSelected == 'razorpay'
-                              ? 'Continue to Razorpay'
-                              : 'Confirm Cash Booking',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildPaymentRadioTile({
-    required String value,
-    required String groupValue,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Color iconColor,
-    required ValueChanged<String> onChanged,
-  }) {
-    final bool isSelected = value == groupValue;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => onChanged(value),
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? iconColor.withValues(alpha: 0.06)
-                : const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isSelected ? iconColor : const Color(0xFFE2E8F0),
-              width: isSelected ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: iconColor, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Radio<String>(
-                value: value,
-                groupValue: groupValue,
-                activeColor: iconColor,
-                onChanged: (v) {
-                  if (v != null) onChanged(v);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   void _showPaymentNoticeDialog(
     BuildContext context, {
     required String title,
@@ -815,7 +592,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             ),
           ],
         ),
-        backgroundColor: const Color(0xFF10B981),
+        backgroundColor: AppColors.secondary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
@@ -943,7 +720,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: const Color(0xFFFFB800).withValues(alpha: 0.35),
+                    color: AppColors.primary.withValues(alpha: 0.35),
                     width: 1.5,
                   ),
                   boxShadow: [
@@ -953,7 +730,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                       offset: const Offset(0, 6),
                     ),
                     BoxShadow(
-                      color: const Color(0xFFFFB800).withValues(alpha: 0.06),
+                      color: AppColors.primary.withValues(alpha: 0.06),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
@@ -975,8 +752,8 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                const Color(0xFFFBE74D).withValues(alpha: 0.22),
-                                const Color(0xFFFFB800).withValues(alpha: 0.12),
+                                AppColors.primary.withValues(alpha: 0.22),
+                                AppColors.primary.withValues(alpha: 0.12),
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -992,7 +769,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFBE74D),
+                                  color: AppColors.primary,
                                   shape: BoxShape.circle,
                                   boxShadow: [
                                     BoxShadow(
@@ -1133,7 +910,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                               icon: const Icon(
                                                 Icons.calendar_today_rounded,
                                                 size: 18,
-                                                color: Color(0xFFD97706),
+                                                color: AppColors.darkOrange,
                                               ),
                                               onPressed: _pickEventDate,
                                             ),
@@ -1199,7 +976,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                               icon: const Icon(
                                                 Icons.access_time_rounded,
                                                 size: 18,
-                                                color: Color(0xFFD97706),
+                                                color: AppColors.darkOrange,
                                               ),
                                               onPressed: () =>
                                                   _pickTime(isStartTime: true),
@@ -1240,7 +1017,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                               icon: const Icon(
                                                 Icons.access_time_rounded,
                                                 size: 18,
-                                                color: Color(0xFFD97706),
+                                                color: AppColors.darkOrange,
                                               ),
                                               onPressed: () =>
                                                   _pickTime(isStartTime: false),
@@ -1312,8 +1089,8 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                   decoration: BoxDecoration(
                                     gradient: const LinearGradient(
                                       colors: [
-                                        Color(0xFFFFFBEB),
-                                        Color(0xFFFEF3C7),
+                                        AppColors.lightOrange,
+                                        AppColors.lightOrange,
                                       ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -1392,7 +1169,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                                     child: const Icon(
                                                       Icons.payments_rounded,
                                                       size: 18,
-                                                      color: Color(0xFFB45309),
+                                                      color: AppColors.darkOrange,
                                                     ),
                                                   ),
                                                   const SizedBox(width: 10),
@@ -1535,7 +1312,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                       ? null
                                       : _onAddEventBookingPressed,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFFBE74D),
+                                    backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.black87,
                                     elevation: 0,
                                     shadowColor: Colors.transparent,
@@ -1901,7 +1678,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             const Icon(
               Icons.explore_rounded,
               size: 14,
-              color: Color(0xFFD97706), // Warm amber accent
+              color: AppColors.darkOrange, // Warm amber accent
             ),
             const SizedBox(width: 6),
             Expanded(
@@ -1910,7 +1687,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                   text: 'Location Coordinates (City / Place)',
                   style: AppTypography.labelMedium.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                     fontSize: 12,
                   ),
                 ),
@@ -1926,7 +1703,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
         TextFormField(
           controller: _cityLocationController,
           style: AppTypography.bodyMedium.copyWith(
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
@@ -1969,10 +1746,10 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               fontSize: 12,
             ),
             filled: true,
-            fillColor: const Color(0xFFF8FAFC),
+            fillColor: AppColors.background,
             prefixIcon: const Icon(
               Icons.location_city_rounded,
-              color: Color(0xFFD97706),
+              color: AppColors.darkOrange,
               size: 18,
             ),
             suffixIcon: _isSearchingCities
@@ -1983,7 +1760,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Color(0xFFD97706),
+                        color: AppColors.darkOrange,
                       ),
                     ),
                   )
@@ -2010,14 +1787,14 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFFE2E8F0),
+                color: AppColors.border,
                 width: 1.2,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFFFFB800),
+                color: AppColors.primary,
                 width: 1.6,
               ),
             ),
@@ -2051,7 +1828,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+              border: Border.all(color: AppColors.border, width: 1.2),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -2069,7 +1846,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                 separatorBuilder: (ctx, i) => const Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFF1F5F9),
+                  color: AppColors.background,
                 ),
                 itemBuilder: (context, index) {
                   final item = _citySuggestions[index];
@@ -2095,7 +1872,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                               child: const Icon(
                                 Icons.location_on_rounded,
                                 size: 14,
-                                color: Color(0xFFD97706),
+                                color: AppColors.darkOrange,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -2107,7 +1884,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                     item.name,
                                     style: AppTypography.bodyMedium.copyWith(
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF0F172A),
+                                      color: AppColors.textPrimary,
                                       fontSize: 13,
                                     ),
                                     maxLines: 1,
@@ -2118,7 +1895,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                     Text(
                                       item.state,
                                       style: AppTypography.bodySmall.copyWith(
-                                        color: const Color(0xFF64748B),
+                                        color: AppColors.hint,
                                         fontSize: 11,
                                       ),
                                       maxLines: 1,
@@ -2135,7 +1912,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: AppColors.background,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -2143,7 +1920,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                   style: const TextStyle(
                                     fontFamily: 'monospace',
                                     fontSize: 10,
-                                    color: Color(0xFF64748B),
+                                    color: AppColors.hint,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -2165,10 +1942,10 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF10B981).withValues(alpha: 0.1),
+              color: AppColors.secondary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: const Color(0xFF10B981).withValues(alpha: 0.25),
+                color: AppColors.secondary.withValues(alpha: 0.25),
               ),
             ),
             child: Row(
@@ -2176,7 +1953,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                 const Icon(
                   Icons.gps_fixed_rounded,
                   size: 13,
-                  color: Color(0xFF047857),
+                  color: AppColors.darkGreen,
                 ),
                 const SizedBox(width: 5),
                 Expanded(
@@ -2186,7 +1963,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                       fontFamily: 'monospace',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF047857),
+                      color: AppColors.darkGreen,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2222,7 +1999,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             Icon(
               icon,
               size: 14,
-              color: const Color(0xFFD97706), // Warm amber accent
+              color: AppColors.darkOrange, // Warm amber accent
             ),
             const SizedBox(width: 6),
             Expanded(
@@ -2231,7 +2008,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                   text: label,
                   style: AppTypography.labelMedium.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1E293B),
+                    color: AppColors.textPrimary,
                     fontSize: 12,
                   ),
                   children: [
@@ -2262,7 +2039,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           readOnly: readOnly,
           onTap: onTap,
           style: AppTypography.bodyMedium.copyWith(
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
@@ -2284,7 +2061,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               fontSize: 12,
             ),
             filled: true,
-            fillColor: const Color(0xFFF8FAFC),
+            fillColor: AppColors.background,
             suffixIcon: suffixIcon,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 14,
@@ -2293,14 +2070,14 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFFE2E8F0),
+                color: AppColors.border,
                 width: 1.2,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFFFFB800),
+                color: AppColors.primary,
                 width: 1.6,
               ),
             ),

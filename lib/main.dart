@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -82,19 +83,55 @@ class DriverCustomerApp extends StatefulWidget {
   State<DriverCustomerApp> createState() => _DriverCustomerAppState();
 }
 
-class _DriverCustomerAppState extends State<DriverCustomerApp> {
-  ThemeMode _themeMode = ThemeMode.dark;
+class _DriverCustomerAppState extends State<DriverCustomerApp>
+    with WidgetsBindingObserver {
+  ThemeMode _themeMode = ThemeMode.light;
   late final GoRouter _router;
+  late final Dio _dio;
+  late final BookingRepositoryImpl _bookingRepository;
+  late final GetChargesUseCase _getChargesUseCase;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _router = AppRouter.createRouter(
       isLoggedIn: widget.isLoggedIn,
       onToggleTheme: _toggleTheme,
       isDarkMode: _themeMode == ThemeMode.dark,
     );
+    _dio = createLoggedDio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
+        sendTimeout: const Duration(seconds: 30),
+      ),
+    );
+    _bookingRepository = BookingRepositoryImpl(
+      remoteDataSource: BookingRemoteDataSourceImpl(dio: _dio),
+    );
+    _getChargesUseCase = GetChargesUseCase(_bookingRepository);
+
     CustomerSocketService().connect();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshChargesSafely());
+    }
+  }
+
+  Future<void> _refreshChargesSafely() async {
+    try {
+      await _getChargesUseCase(forceRefresh: true);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   void _toggleTheme() {
@@ -108,13 +145,7 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
   @override
   Widget build(BuildContext context) {
     // Setup Clean Architecture dependencies
-    final dio = createLoggedDio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 30),
-        sendTimeout: const Duration(seconds: 30),
-      ),
-    );
+    final dio = _dio;
     final authRemoteDataSource = AuthRemoteDataSourceImpl(dio: dio);
     final authRepository = AuthRepositoryImpl(
       remoteDataSource: authRemoteDataSource,
@@ -125,17 +156,14 @@ class _DriverCustomerAppState extends State<DriverCustomerApp> {
     final registerUseCase = RegisterUseCase(authRepository);
     final getIntroBannersUseCase = GetIntroBannersUseCase(authRepository);
 
-    final bookingRemoteDataSource = BookingRemoteDataSourceImpl(dio: dio);
-    final bookingRepository = BookingRepositoryImpl(
-      remoteDataSource: bookingRemoteDataSource,
-    );
+    final bookingRepository = _bookingRepository;
     final submitBookingUseCase = SubmitBookingUseCase(bookingRepository);
     final getDriverBookingsUseCase = GetDriverBookingsUseCase(
       bookingRepository,
     );
     final getBookingDetailUseCase = GetBookingDetailUseCase(bookingRepository);
     final cancelBookingUseCase = CancelBookingUseCase(bookingRepository);
-    final getChargesUseCase = GetChargesUseCase(bookingRepository);
+    final getChargesUseCase = _getChargesUseCase;
     final calculateFareUseCase = CalculateFareUseCase();
 
     final profileRemoteDataSource = ProfileRemoteDataSourceImpl(dio: dio);

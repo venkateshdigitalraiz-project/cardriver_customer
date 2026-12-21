@@ -15,9 +15,9 @@ class AppTheme {
       primaryColor: AppColors.primary,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.primary,
-        onPrimary: Colors.black,
+        onPrimary: AppColors.white,
         secondary: AppColors.secondary,
-        onSecondary: Colors.black,
+        onSecondary: AppColors.white,
         surface: AppColors.surfaceDark,
         onSurface: AppColors.textPrimaryDark,
         error: AppColors.error,
@@ -62,7 +62,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: Colors.black,
+          foregroundColor: AppColors.white,
           minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
           shape: const RoundedRectangleBorder(
             borderRadius: AppDimens.borderRadiusMedium,
@@ -82,44 +82,99 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      scaffoldBackgroundColor: AppColors.backgroundLight,
-      primaryColor: AppColors.primaryDark,
+      scaffoldBackgroundColor: AppColors.background,
+      primaryColor: AppColors.primary,
       colorScheme: const ColorScheme.light(
-        primary: AppColors.primaryDark,
-        onPrimary: Colors.white,
-        secondary: AppColors.secondaryDark,
-        onSecondary: Colors.white,
-        surface: AppColors.surfaceLight,
-        onSurface: AppColors.textPrimaryLight,
+        primary: AppColors.primary,
+        onPrimary: AppColors.white,
+        primaryContainer: AppColors.lightOrange,
+        onPrimaryContainer: AppColors.darkOrange,
+        secondary: AppColors.secondary,
+        onSecondary: AppColors.white,
+        secondaryContainer: AppColors.lightGreen,
+        onSecondaryContainer: AppColors.darkGreen,
+        surface: AppColors.card,
+        onSurface: AppColors.textPrimary,
+        outline: AppColors.border,
         error: AppColors.error,
-        onError: Colors.white,
+        onError: AppColors.white,
       ),
       textTheme: AppTypography.lightTextTheme,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.white,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: AppColors.textPrimary),
+        titleTextStyle: TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      iconTheme: const IconThemeData(color: AppColors.textPrimary),
       cardTheme: const CardThemeData(
-        color: AppColors.cardLight,
-        elevation: 1,
+        color: AppColors.card,
+        elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppDimens.borderRadiusLarge,
-          side: BorderSide(color: AppColors.cardBorderLight, width: 1),
+          side: BorderSide(color: AppColors.border, width: 1),
         ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppDimens.borderRadiusLarge,
+        ),
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: AppColors.white,
+        selectedItemColor: AppColors.primary,
+        unselectedItemColor: AppColors.hint,
+        type: BottomNavigationBarType.fixed,
+        elevation: 8,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.white,
+        indicatorColor: AppColors.lightOrange,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const IconThemeData(color: AppColors.primary);
+          }
+          return const IconThemeData(color: AppColors.hint);
+        }),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: AppColors.primary,
+        unselectedLabelColor: AppColors.hint,
+        indicatorColor: AppColors.primary,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.white,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.primary,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.inputFillLight,
-        hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textTertiaryLight),
-        labelStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondaryLight),
+        fillColor: AppColors.white,
+        hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.hint),
+        labelStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
         contentPadding: const EdgeInsets.symmetric(horizontal: AppDimens.p20, vertical: AppDimens.p16),
         border: OutlineInputBorder(
           borderRadius: AppDimens.borderRadiusMedium,
-          borderSide: const BorderSide(color: AppColors.inputBorderLight, width: 1.2),
+          borderSide: const BorderSide(color: AppColors.border, width: 1.2),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: AppDimens.borderRadiusMedium,
-          borderSide: const BorderSide(color: AppColors.inputBorderLight, width: 1.2),
+          borderSide: const BorderSide(color: AppColors.border, width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppDimens.borderRadiusMedium,
-          borderSide: const BorderSide(color: AppColors.primaryDark, width: 2),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: AppDimens.borderRadiusMedium,
@@ -132,18 +187,32 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryDark,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.white,
           minimumSize: const Size(double.infinity, AppDimens.buttonHeight),
           shape: const RoundedRectangleBorder(
             borderRadius: AppDimens.borderRadiusMedium,
           ),
           textStyle: AppTypography.labelLarge,
-          elevation: 2,
+          elevation: 1,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          side: const BorderSide(color: AppColors.primary, width: 1.4),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppDimens.borderRadiusMedium,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primary,
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: AppColors.dividerLight,
+        color: AppColors.border,
         thickness: 1,
       ),
     );

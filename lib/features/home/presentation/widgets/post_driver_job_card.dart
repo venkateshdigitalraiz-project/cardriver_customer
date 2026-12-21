@@ -124,10 +124,10 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFF1E3A8A),
+              primary: AppColors.info,
               onPrimary: Colors.white,
               surface: Colors.white,
-              onSurface: Color(0xFF0F172A),
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -201,7 +201,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                   ),
                 ],
               ),
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: AppColors.secondary,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -255,12 +255,12 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E3A8A).withValues(alpha: 0.1),
+                          color: AppColors.info.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
                           Icons.work_rounded,
-                          color: Color(0xFF1E3A8A),
+                          color: AppColors.info,
                           size: 24,
                         ),
                       ),
@@ -273,7 +273,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                               'Post for Driver Job',
                               style: AppTypography.titleMedium.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: const Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                                 fontSize: 18,
                               ),
                             ),
@@ -281,7 +281,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                             Text(
                               'Hire verified permanent or contract drivers',
                               style: AppTypography.bodySmall.copyWith(
-                                color: const Color(0xFF64748B),
+                                color: AppColors.hint,
                                 fontSize: 12,
                               ),
                             ),
@@ -325,20 +325,20 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                         onSelected: (selected) {
                           if (selected) setState(() => _selectedJobType = type);
                         },
-                        selectedColor: const Color(0xFF1E3A8A),
+                        selectedColor: AppColors.info,
                         labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : const Color(0xFF334155),
+                          color: isSelected ? Colors.white : AppColors.textSecondary,
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.w500,
                           fontSize: 12,
                         ),
-                        backgroundColor: const Color(0xFFF1F5F9),
+                        backgroundColor: AppColors.background,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(
                             color: isSelected
-                                ? const Color(0xFF1E3A8A)
-                                : const Color(0xFFE2E8F0),
+                                ? AppColors.info
+                                : AppColors.border,
                           ),
                         ),
                       );
@@ -356,7 +356,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                           children: [
                             _buildLabel('Vehicle Type *'),
                             DropdownButtonFormField<String>(
-                              value: _selectedVehicleType,
+                              initialValue: _selectedVehicleType,
                               decoration: _buildInputDecoration(
                                 hint: 'Vehicle',
                                 prefixIcon: Icons.directions_car_rounded,
@@ -368,7 +368,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                                     v,
                                     style: const TextStyle(
                                       fontSize: 13,
-                                      color: Color(0xFF0F172A),
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                 );
@@ -390,7 +390,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                           children: [
                             _buildLabel('Transmission *'),
                             DropdownButtonFormField<String>(
-                              value: _selectedTransmission,
+                              initialValue: _selectedTransmission,
                               decoration: _buildInputDecoration(
                                 hint: 'Transmission',
                                 prefixIcon: Icons.settings_suggest_rounded,
@@ -402,7 +402,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                                     t,
                                     style: const TextStyle(
                                       fontSize: 13,
-                                      color: Color(0xFF0F172A),
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                 );
@@ -449,7 +449,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                           children: [
                             _buildLabel('Min. Experience *'),
                             DropdownButtonFormField<String>(
-                              value: _selectedExperience,
+                              initialValue: _selectedExperience,
                               decoration: _buildInputDecoration(
                                 hint: 'Experience',
                                 prefixIcon: Icons.military_tech_rounded,
@@ -461,7 +461,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                                     e,
                                     style: const TextStyle(
                                       fontSize: 13,
-                                      color: Color(0xFF0F172A),
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                 );
@@ -632,7 +632,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                     child: ElevatedButton(
                       onPressed: state.isSubmittingDriverJob ? null : _submitJob,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1E3A8A),
+                        backgroundColor: AppColors.info,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -680,10 +680,10 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF10B981).withValues(alpha: 0.08),
+            color: AppColors.secondary.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -695,13 +695,13 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
+              color: AppColors.lightGreen,
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFFA7F3D0)),
             ),
             child: const Icon(
               Icons.check_circle_rounded,
-              color: Color(0xFF059669),
+              color: AppColors.secondary,
               size: 40,
             ),
           ),
@@ -710,7 +710,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
             'Job Posted Successfully!',
             style: AppTypography.titleMedium.copyWith(
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontSize: 18,
             ),
           ),
@@ -719,7 +719,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
             'Your driver job requirement has been broadcasted to verified drivers.',
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
-              color: const Color(0xFF64748B),
+              color: AppColors.hint,
               fontSize: 12,
             ),
           ),
@@ -729,9 +729,9 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.background,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 children: [
@@ -742,7 +742,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                         'Job ID',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                       ),
                       Container(
@@ -759,7 +759,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1D4ED8),
+                            color: AppColors.info,
                             fontFamily: 'monospace',
                           ),
                         ),
@@ -774,7 +774,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                         'Role',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                       ),
                       Text(
@@ -782,7 +782,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -795,7 +795,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                         'Salary / Budget',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                       ),
                       Text(
@@ -803,7 +803,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF059669),
+                          color: AppColors.secondary,
                         ),
                       ),
                     ],
@@ -827,7 +827,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: AppColors.border),
                   ),
                   child: const Text('Post Another'),
                 ),
@@ -845,7 +845,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E3A8A),
+                    backgroundColor: AppColors.info,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -869,7 +869,7 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: Color(0xFF334155),
+          color: AppColors.textSecondary,
         ),
       ),
     );
@@ -884,30 +884,30 @@ class _PostDriverJobCardState extends State<PostDriverJobCard> {
       hintText: hint,
       hintStyle: const TextStyle(
         fontSize: 13,
-        color: Color(0xFF94A3B8),
+        color: AppColors.hint,
       ),
       prefixIcon: prefixIcon != null
-          ? Icon(prefixIcon, size: 18, color: const Color(0xFF64748B))
+          ? Icon(prefixIcon, size: 18, color: AppColors.hint)
           : null,
       prefixText: prefixText,
       prefixStyle: const TextStyle(
         fontWeight: FontWeight.bold,
-        color: Color(0xFF0F172A),
+        color: AppColors.textPrimary,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: AppColors.background,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF1E3A8A), width: 1.5),
+        borderSide: const BorderSide(color: AppColors.info, width: 1.5),
       ),
     );
   }

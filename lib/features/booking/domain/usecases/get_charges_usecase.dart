@@ -6,7 +6,7 @@ class GetChargesUseCase {
 
   GetChargesUseCase(this.repository);
 
-  Future<ChargesEntity> call() async {
-    return await repository.getCharges();
+  Future<ChargesEntity> call({bool forceRefresh = false}) async {
+    return await repository.getCharges(forceRefresh: forceRefresh);
   }
 }

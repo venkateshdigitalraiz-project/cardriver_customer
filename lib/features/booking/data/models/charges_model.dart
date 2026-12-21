@@ -172,6 +172,11 @@ class TimeSlotChargeModel extends TimeSlotChargeEntity {
     super.timeRange,
     super.customerPrice,
     super.driverPrice,
+    super.driverPayoutPercentage,
+    super.chargeType,
+    super.distanceLimit,
+    super.perSecondChargeEnabled,
+    super.perSecondCharge,
   });
 
   factory TimeSlotChargeModel.fromJson(Map<String, dynamic> json) {
@@ -186,6 +191,12 @@ class TimeSlotChargeModel extends TimeSlotChargeEntity {
       driverPrice:
           ((json['driverPrice'] ?? json['driver_price']) as num?)?.toDouble() ??
           0.0,
+      driverPayoutPercentage:
+          (json['driverPayoutPercentage'] as num?)?.toDouble() ?? 0.0,
+      chargeType: json['chargeType']?.toString() ?? '',
+      distanceLimit: (json['distanceLimit'] as num?)?.toDouble() ?? 0.0,
+      perSecondChargeEnabled: json['perSecondChargeEnabled'] == true,
+      perSecondCharge: (json['perSecondCharge'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
@@ -213,6 +224,7 @@ class OutstationTripChargeModel extends OutstationTripChargeEntity {
     super.day,
     super.customerPrice,
     super.driverPrice,
+    super.driverPayoutPercentage,
     super.note,
     super.discountPercentage,
     super.perSecondChargeEnabled,
@@ -252,6 +264,8 @@ class OutstationTripChargeModel extends OutstationTripChargeEntity {
       customerPrice:
           rawCustomerPrice > 0 ? rawCustomerPrice : morning.customerPrice,
       driverPrice: rawDriverPrice > 0 ? rawDriverPrice : morning.driverPrice,
+      driverPayoutPercentage:
+          (json['driverPayoutPercentage'] as num?)?.toDouble() ?? 0.0,
       note: json['note']?.toString() ?? '',
       discountPercentage:
           (json['discountPercentage'] as num?)?.toDouble() ?? 0.0,
@@ -270,6 +284,8 @@ class ValetParkingChargeModel extends ValetParkingChargeEntity {
     super.hours,
     super.customerPrice,
     super.driverPrice,
+    super.perSecondChargeEnabled,
+    super.perSecondCharge,
   });
 
   factory ValetParkingChargeModel.fromJson(Map<String, dynamic> json) {
@@ -282,6 +298,8 @@ class ValetParkingChargeModel extends ValetParkingChargeEntity {
       driverPrice:
           ((json['driverprice'] ?? json['driverPrice'] ?? 1200) as num)
               .toDouble(),
+      perSecondChargeEnabled: json['perSecondChargeEnabled'] == true,
+      perSecondCharge: (json['perSecondCharge'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
@@ -303,6 +321,7 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
     super.rejectionConfig,
     super.taxConfig,
     super.jobPostingConfig,
+    super.localStationRadiusKm,
   });
 
   factory ChargesLimitsModel.fromJson(Map<String, dynamic> json) {
@@ -337,6 +356,8 @@ class ChargesLimitsModel extends ChargesLimitsEntity {
               Map<String, dynamic>.from(jobPosting),
             )
           : const JobPostingConfigEntity(),
+      localStationRadiusKm:
+          (json['localStationRadiusKm'] as num?)?.toDouble() ?? 30.0,
     );
   }
 }
@@ -396,7 +417,9 @@ class RejectionConfigModel extends RejectionConfigEntity {
     return RejectionConfigModel(
       rejectionLimit: (json['rejectionLimit'] as num?)?.toInt() ?? 0,
       deductionPercentage:
-          (json['deductionPercentage'] as num?)?.toDouble() ?? 0.0,
+          ((json['deductionAmount'] ?? json['deductionPercentage']) as num?)
+              ?.toDouble() ??
+          0.0,
     );
   }
 }

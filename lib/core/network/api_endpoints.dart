@@ -3,10 +3,10 @@ import '../cache/charges_cache.dart';
 class ApiEndpoints {
   // current Live2 Host https://drivonix.co.in
   // current Test Host  http://192.168.0.116:3000
-  static const String _host = 'http://192.168.0.161:3000';
+  // static const String _host = 'http://192.168.0.161:3000';
   // static const String _host = 'http://192.168.0.116:3000';
 
-  // static const String _host = 'https://drivonix.co.in';
+  static const String _host = 'https://drivonix.co.in';
   static const String baseUrl = '$_host/api';
 
   // Dynamic Google Maps / Places API Key from GET /api/common/charges

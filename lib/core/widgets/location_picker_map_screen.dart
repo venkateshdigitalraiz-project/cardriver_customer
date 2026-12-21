@@ -617,10 +617,10 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
               position.latitude,
               position.longitude,
             ),
-            cityCandidates: <String>[
+            cityCandidates: <String>{
               if (city.isNotEmpty) city,
               if (sub.isNotEmpty) sub,
-            ].toSet().toList(),
+            }.toList(),
           );
         }
       } catch (e) {
@@ -1109,7 +1109,7 @@ class _LocationPickerMapScreenState extends State<LocationPickerMapScreen> {
                       shrinkWrap: true,
                       padding: EdgeInsets.zero,
                       itemCount: _suggestions.length,
-                      separatorBuilder: (_, __) => const Divider(
+                      separatorBuilder: (_, _) => const Divider(
                         color: AppColors.borderLight,
                         height: 1,
                         thickness: 1,

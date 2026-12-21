@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -20,10 +21,7 @@ import '../../../../core/router/app_router.dart';
 class BookingWizardScreen extends StatefulWidget {
   final String initialTripType;
 
-  const BookingWizardScreen({
-    super.key,
-    this.initialTripType = 'Local',
-  });
+  const BookingWizardScreen({super.key, this.initialTripType = 'Local'});
 
   @override
   State<BookingWizardScreen> createState() => _BookingWizardScreenState();
@@ -34,6 +32,23 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   DateTime? _lastSubmitTime;
   String? _pendingBookingId;
   BookingRequestEntity? _pendingBookingRequest;
+
+  double _calculateDistanceKm(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
+    const p = 0.017453292519943295;
+    final a =
+        0.5 -
+        math.cos((lat2 - lat1) * p) / 2 +
+        math.cos(lat1 * p) *
+            math.cos(lat2 * p) *
+            (1 - math.cos((lon2 - lon1) * p)) /
+            2;
+    return 12742 * math.asin(math.sqrt(a));
+  }
 
   num _resolveDisplayFare(Map<String, dynamic>? responseData, int baseFare) {
     final candidates = <dynamic>[
@@ -92,28 +107,30 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isOutstation =
-        widget.initialTripType.toLowerCase().contains('outstation');
+    final bool isOutstation = widget.initialTripType.toLowerCase().contains(
+      'outstation',
+    );
     final String journeyType =
         widget.initialTripType.toLowerCase().contains('round')
-            ? 'Round Trip'
-            : 'One Way';
+        ? 'Round Trip'
+        : 'One Way';
 
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (context) => BookingFlowBloc(
-            submitBookingUseCase: context.read<SubmitBookingUseCase>(),
-            getChargesUseCase: context.read<GetChargesUseCase>(),
-            calculateFareUseCase: context.read<CalculateFareUseCase>(),
-          )
-            ..add(
-              UpdateTripTypeEvent(
-                isOutstation: isOutstation,
-                tripType: journeyType,
-              ),
-            )
-            ..add(const FetchChargesEvent()),
+          create: (context) =>
+              BookingFlowBloc(
+                  submitBookingUseCase: context.read<SubmitBookingUseCase>(),
+                  getChargesUseCase: context.read<GetChargesUseCase>(),
+                  calculateFareUseCase: context.read<CalculateFareUseCase>(),
+                )
+                ..add(
+                  UpdateTripTypeEvent(
+                    isOutstation: isOutstation,
+                    tripType: journeyType,
+                  ),
+                )
+                ..add(const FetchChargesEvent(forceRefresh: true)),
         ),
         BlocProvider(create: (_) => BookingPaymentBloc()),
       ],
@@ -257,6 +274,11 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
             final displayFare = _resolveDisplayFare(responseData, baseFare);
             final num fareNum = displayFare;
 
+            final bool hasSchedule =
+                state.request.scheduleDate != null &&
+                state.request.scheduleHour != null &&
+                state.request.scheduleMinute != null;
+
             final bool isLocal = !state.request.isOutstation;
             final bool isOneWay = !state.request.tripType
                 .toLowerCase()
@@ -386,38 +408,38 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                                   state,
                                   isLocal: false,
                                 ),
-                                if (showOutstationDiscount)
-                                  _buildOutstationDiscountCard(
-                                    days: state.request.durationHours,
-                                    discountPercentage: formattedDiscountPct,
-                                    basePrice: displayFare.toString(),
-                                    taxAmount: formattedTax,
-                                    taxPercentage: formattedGstPct,
-                                    showTax: gstEnabled && gstPct > 0,
-                                    originalPrice: formattedMainPrice,
-                                    discountAmount: formattedDiscountAmount,
-                                    discountedPrice: formattedTotalPrice,
-                                  ),
+                                //    if (showOutstationDiscount)
+                                // _buildOutstationDiscountCard(
+                                //   days: state.request.durationHours,
+                                //   discountPercentage: formattedDiscountPct,
+                                //   basePrice: displayFare.toString(),
+                                //   taxAmount: formattedTax,
+                                //   taxPercentage: formattedGstPct,
+                                //   showTax: gstEnabled && gstPct > 0,
+                                //   originalPrice: formattedMainPrice,
+                                //   discountAmount: formattedDiscountAmount,
+                                //   discountedPrice: formattedTotalPrice,
+                                // ),
                               ],
                               if (isOutstationRoundTrip) ...[
                                 _buildOutstationRoundTripNoteCard(
                                   context,
                                   state,
                                 ),
-                                if (showOutstationDiscount)
-                                  _buildOutstationDiscountCard(
-                                    days: state.request.durationHours,
-                                    discountPercentage: formattedDiscountPct,
-                                    basePrice: displayFare.toString(),
-                                    taxAmount: formattedTax,
-                                    taxPercentage: formattedGstPct,
-                                    showTax: gstEnabled && gstPct > 0,
-                                    originalPrice: formattedMainPrice,
-                                    discountAmount: formattedDiscountAmount,
-                                    discountedPrice: formattedTotalPrice,
-                                  ),
+                                // if (showOutstationDiscount)
+                                //   _buildOutstationDiscountCard(
+                                //     days: state.request.durationHours,
+                                //     discountPercentage: formattedDiscountPct,
+                                //     basePrice: displayFare.toString(),
+                                //     taxAmount: formattedTax,
+                                //     taxPercentage: formattedGstPct,
+                                //     showTax: gstEnabled && gstPct > 0,
+                                //     originalPrice: formattedMainPrice,
+                                //     discountAmount: formattedDiscountAmount,
+                                //     discountedPrice: formattedTotalPrice,
+                                //   ),
                               ],
-                              if (displayFare > 0 ||
+                              if ((hasSchedule && displayFare > 0) ||
                                   state.status == BookingFlowStatus.success)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -455,10 +477,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                                                 color: showOutstationDiscount
                                                     ? Colors.black45
                                                     : Colors.black87,
-                                                decoration:
-                                                    showOutstationDiscount
-                                                    ? TextDecoration.lineThrough
-                                                    : null,
+                                                // decoration:
+                                                //     showOutstationDiscount
+                                                //     ? TextDecoration.lineThrough
+                                                //     : null,
                                               ),
                                             ),
                                           ],
@@ -627,12 +649,62 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                                         request.dropLng == null) {
                                       validationError =
                                           'Please select a drop location';
+                                    } else if (request.pickupAddress!
+                                                .trim()
+                                                .toLowerCase() ==
+                                            request.dropAddress!
+                                                .trim()
+                                                .toLowerCase() ||
+                                        ((request.pickupLat! - request.dropLat!)
+                                                    .abs() <
+                                                0.0003 &&
+                                            (request.pickupLng! -
+                                                        request.dropLng!)
+                                                    .abs() <
+                                                0.0003)) {
+                                      validationError =
+                                          'Pickup and drop-off locations cannot be the same';
                                     } else if (request.scheduleDate == null ||
                                         request.scheduleHour == null ||
                                         request.scheduleMinute == null) {
                                       validationError =
-                                          'Please select a schedule time';
-                                    } else if (isOutstationRoundTrip) {
+                                          'Please select pickup date and time';
+                                    } else if (DateTime(
+                                      request.scheduleDate!.year,
+                                      request.scheduleDate!.month,
+                                      request.scheduleDate!.day,
+                                      request.scheduleHour!,
+                                      request.scheduleMinute!,
+                                    ).isBefore(DateTime.now())) {
+                                      validationError =
+                                          'Please select a future pickup date and time';
+                                    } else {
+                                      final activeCharges =
+                                          state.charges ??
+                                          ChargesCache.instance.charges;
+                                      final distanceLimit =
+                                          activeCharges?.resolveDistanceLimitKm(
+                                            isOutstation: request.isOutstation,
+                                            tripType: request.tripType,
+                                            scheduleHour: request.scheduleHour,
+                                          ) ??
+                                          0.0;
+                                      if (distanceLimit > 0) {
+                                        final distance = _calculateDistanceKm(
+                                          request.pickupLat!,
+                                          request.pickupLng!,
+                                          request.dropLat!,
+                                          request.dropLng!,
+                                        );
+                                        if (distance > distanceLimit) {
+                                          validationError =
+                                              'Distance (${distance.toStringAsFixed(1)} km) exceeds the maximum ${distanceLimit.toInt()} km limit for this trip. Please select a closer destination or choose Outstation.';
+                                        }
+                                      }
+                                    }
+
+                                    if (validationError == null &&
+                                        isOutstationRoundTrip) {
                                       final charges =
                                           state.charges ??
                                           ChargesCache.instance.charges;
@@ -644,6 +716,36 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                                           !request.outstationNoteSelected) {
                                         validationError =
                                             'Please select the trip inclusions checkbox before confirming your booking';
+                                      }
+                                    }
+
+                                    if (validationError == null &&
+                                        (isLocalOneWay || isOutstationOneWay)) {
+                                      final charges =
+                                          state.charges ??
+                                          ChargesCache.instance.charges;
+                                      final availableReturnVehicles =
+                                          isLocalOneWay
+                                          ? (charges
+                                                    ?.local
+                                                    .oneWay
+                                                    .returnVehicles ??
+                                                const <String>[])
+                                          : (charges
+                                                    ?.outstation
+                                                    .oneWay
+                                                    .returnVehicles ??
+                                                const <String>[]);
+                                      final hasReturnOption =
+                                          request.returnVehicles.isNotEmpty ||
+                                          (request.driverReturnOption != null &&
+                                              request.driverReturnOption!
+                                                  .trim()
+                                                  .isNotEmpty);
+                                      if (availableReturnVehicles.isNotEmpty &&
+                                          !hasReturnOption) {
+                                        validationError =
+                                            'Please select a driver return option';
                                       }
                                     }
 
@@ -663,7 +765,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                                     _showPaymentMethodSheet(context, state);
                                   },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1E1E24),
+                              backgroundColor: AppColors.black,
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -754,7 +856,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF1E1E24),
+                                color: AppColors.black,
                               ),
                             ),
                             SizedBox(height: 2),
@@ -787,7 +889,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       subtitle:
                           'Pay online securely via UPI, Card or NetBanking',
                       icon: Icons.account_balance_wallet_rounded,
-                      iconColor: const Color(0xFF4338CA),
+                      iconColor: AppColors.info,
                       onTap: () {
                         setSheetState(() {
                           selectedMethod = 'razorpay';
@@ -801,7 +903,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       title: 'Cash Payment',
                       subtitle: 'Pay directly to the driver after your trip',
                       icon: Icons.payments_rounded,
-                      iconColor: const Color(0xFF15803D),
+                      iconColor: AppColors.secondary,
                       onTap: () {
                         setSheetState(() {
                           selectedMethod = 'cash';
@@ -821,7 +923,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                         bookingBloc.add(SubmitBookingEvent());
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1E1E24),
+                        backgroundColor: AppColors.black,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -870,10 +972,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           decoration: BoxDecoration(
             color: isSelected
                 ? iconColor.withValues(alpha: 0.06)
-                : const Color(0xFFF8FAFC),
+                : AppColors.background,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isSelected ? iconColor : const Color(0xFFE2E8F0),
+              color: isSelected ? iconColor : AppColors.border,
               width: isSelected ? 1.6 : 1,
             ),
           ),
@@ -898,7 +1000,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -906,18 +1008,19 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       subtitle,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: AppColors.hint,
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Radio<String>(
-                value: value,
-                groupValue: groupValue,
-                activeColor: iconColor,
-                onChanged: (_) => onTap(),
+              Icon(
+                isSelected
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_off_rounded,
+                color: isSelected ? iconColor : AppColors.hint,
+                size: 22,
               ),
             ],
           ),
@@ -1038,175 +1141,175 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     );
   }
 
-  Widget _buildOutstationDiscountCard({
-    required int days,
-    required String discountPercentage,
-    required String basePrice,
-    required String taxAmount,
-    String taxPercentage = '5',
-    bool showTax = true,
-    required String originalPrice,
-    required String discountAmount,
-    required String discountedPrice,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFBEB),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFFDE68A)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.local_offer_rounded,
-                      size: 17,
-                      color: Colors.amber.shade800,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$days Days Outstation Offer',
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF92400E),
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade600,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '$discountPercentage% OFF',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Price',
-                  style: TextStyle(fontSize: 13, color: Colors.black54),
-                ),
-                Text(
-                  '₹ $basePrice',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: (double.tryParse(discountPercentage) ?? 0) > 0
-                        ? Colors.black45
-                        : Colors.black87,
-                    decoration: (double.tryParse(discountPercentage) ?? 0) > 0
-                        ? TextDecoration.lineThrough
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-            if (showTax) ...[
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Tax ($taxPercentage%)',
-                    style: const TextStyle(fontSize: 13, color: Colors.black54),
-                  ),
-                  Text(
-                    '₹ $taxAmount',
-                    style: const TextStyle(fontSize: 13, color: Colors.black54),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Discount ($discountPercentage%)',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.green.shade700,
-                  ),
-                ),
-                Text(
-                  '- ₹ $discountAmount',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.green.shade700,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 14, color: Color(0xFFFDE68A)),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Discounted Price',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                Row(
-                  children: [
-                    Text(
-                      '₹ $originalPrice',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black45,
-                        decoration: TextDecoration.lineThrough,
-                        decorationColor: Colors.black54,
-                        decorationThickness: 2.0,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '₹ $discountedPrice',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.green.shade800,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildOutstationDiscountCard({
+  //   required int days,
+  //   required String discountPercentage,
+  //   required String basePrice,
+  //   required String taxAmount,
+  //   String taxPercentage = '5',
+  //   bool showTax = true,
+  //   required String originalPrice,
+  //   required String discountAmount,
+  //   required String discountedPrice,
+  // }) {
+  //   return Padding(
+  //     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+  //     child: Container(
+  //       width: double.infinity,
+  //       padding: const EdgeInsets.all(14),
+  //       decoration: BoxDecoration(
+  //         color: AppColors.lightOrange,
+  //         borderRadius: BorderRadius.circular(12),
+  //         border: Border.all(color: const Color(0xFFFDE68A)),
+  //       ),
+  //       child: Column(
+  //         crossAxisAlignment: CrossAxisAlignment.start,
+  //         children: [
+  //           Row(
+  //             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //             children: [
+  //               Row(
+  //                 children: [
+  //                   Icon(
+  //                     Icons.local_offer_rounded,
+  //                     size: 17,
+  //                     color: Colors.amber.shade800,
+  //                   ),
+  //                   const SizedBox(width: 6),
+  //                   Text(
+  //                     '$days Days Outstation Offer',
+  //                     style: const TextStyle(
+  //                       fontSize: 13.5,
+  //                       fontWeight: FontWeight.bold,
+  //                       color: Color(0xFF92400E),
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //               Container(
+  //                 padding: const EdgeInsets.symmetric(
+  //                   horizontal: 8,
+  //                   vertical: 3,
+  //                 ),
+  //                 decoration: BoxDecoration(
+  //                   color: Colors.green.shade600,
+  //                   borderRadius: BorderRadius.circular(20),
+  //                 ),
+  //                 child: Text(
+  //                   '$discountPercentage% OFF',
+  //                   style: const TextStyle(
+  //                     fontSize: 11,
+  //                     fontWeight: FontWeight.bold,
+  //                     color: Colors.white,
+  //                   ),
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //           const SizedBox(height: 10),
+  //           Row(
+  //             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //             children: [
+  //               const Text(
+  //                 'Price',
+  //                 style: TextStyle(fontSize: 13, color: Colors.black54),
+  //               ),
+  //               Text(
+  //                 '₹ $basePrice',
+  //                 style: TextStyle(
+  //                   fontSize: 13,
+  //                   fontWeight: FontWeight.w600,
+  //                   color: (double.tryParse(discountPercentage) ?? 0) > 0
+  //                       ? Colors.black45
+  //                       : Colors.black87,
+  //                   decoration: (double.tryParse(discountPercentage) ?? 0) > 0
+  //                       ? TextDecoration.lineThrough
+  //                       : null,
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //           if (showTax) ...[
+  //             const SizedBox(height: 4),
+  //             Row(
+  //               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //               children: [
+  //                 Text(
+  //                   'Tax ($taxPercentage%)',
+  //                   style: const TextStyle(fontSize: 13, color: Colors.black54),
+  //                 ),
+  //                 Text(
+  //                   '₹ $taxAmount',
+  //                   style: const TextStyle(fontSize: 13, color: Colors.black54),
+  //                 ),
+  //               ],
+  //             ),
+  //           ],
+  //           const SizedBox(height: 4),
+  //           Row(
+  //             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //             children: [
+  //               Text(
+  //                 'Discount ($discountPercentage%)',
+  //                 style: TextStyle(
+  //                   fontSize: 13,
+  //                   fontWeight: FontWeight.w600,
+  //                   color: Colors.green.shade700,
+  //                 ),
+  //               ),
+  //               Text(
+  //                 '- ₹ $discountAmount',
+  //                 style: TextStyle(
+  //                   fontSize: 13,
+  //                   fontWeight: FontWeight.w600,
+  //                   color: Colors.green.shade700,
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //           const Divider(height: 14, color: Color(0xFFFDE68A)),
+  //           Row(
+  //             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //             children: [
+  //               const Text(
+  //                 'Discounted Price',
+  //                 style: TextStyle(
+  //                   fontSize: 14,
+  //                   fontWeight: FontWeight.bold,
+  //                   color: Colors.black87,
+  //                 ),
+  //               ),
+  //               Row(
+  //                 children: [
+  //                   Text(
+  //                     '₹ $originalPrice',
+  //                     style: const TextStyle(
+  //                       fontSize: 13,
+  //                       fontWeight: FontWeight.w600,
+  //                       color: Colors.black45,
+  //                       decoration: TextDecoration.lineThrough,
+  //                       decorationColor: Colors.black54,
+  //                       decorationThickness: 2.0,
+  //                     ),
+  //                   ),
+  //                   const SizedBox(width: 8),
+  //                   Text(
+  //                     '₹ $discountedPrice',
+  //                     style: TextStyle(
+  //                       fontSize: 16,
+  //                       fontWeight: FontWeight.bold,
+  //                       color: Colors.green.shade800,
+  //                     ),
+  //                   ),
+  //                 ],
+  //               ),
+  //             ],
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildOutstationRoundTripNoteCard(
     BuildContext context,
@@ -1232,7 +1335,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+            color: isSelected ? AppColors.info : Colors.grey.shade300,
             width: isSelected ? 1.5 : 1.0,
           ),
           boxShadow: [
@@ -1256,7 +1359,7 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                   ),
                   child: const Icon(
                     Icons.hotel_rounded,
-                    color: Color(0xFF2563EB),
+                    color: AppColors.info,
                     size: 20,
                   ),
                 ),
@@ -1299,12 +1402,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? const Color(0xFFEFF6FF)
-                      : const Color(0xFFF8FAFC),
+                      : AppColors.background,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF2563EB)
-                        : const Color(0xFFE2E8F0),
+                    color: isSelected ? AppColors.info : AppColors.border,
                     width: 1.2,
                   ),
                 ),
@@ -1315,13 +1416,11 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       width: 22,
                       height: 22,
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFF2563EB)
-                            : Colors.transparent,
+                        color: isSelected ? AppColors.info : Colors.transparent,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: isSelected
-                              ? const Color(0xFF2563EB)
+                              ? AppColors.info
                               : Colors.grey.shade400,
                           width: 1.8,
                         ),
@@ -1346,8 +1445,8 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                               ? FontWeight.w700
                               : FontWeight.w500,
                           color: isSelected
-                              ? const Color(0xFF1E3A8A)
-                              : const Color(0xFF334155),
+                              ? AppColors.info
+                              : AppColors.textSecondary,
                           height: 1.3,
                         ),
                       ),
@@ -1450,8 +1549,8 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     fontSize: 13,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected
-                        ? const Color(0xFF0F172A)
-                        : const Color(0xFF334155),
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
                   ),
                 ),
               ],

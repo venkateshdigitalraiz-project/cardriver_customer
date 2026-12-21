@@ -351,7 +351,7 @@ class _LoginFormState extends State<LoginForm> {
                 trailingIcon: const Icon(
                   Icons.arrow_forward_rounded,
                   size: 20,
-                  color: Color(0xFF11141A),
+                  color: AppColors.white,
                 ),
                 isLoading: isLoading,
                 onPressed: () => _onSubmit(state),

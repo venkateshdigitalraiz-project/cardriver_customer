@@ -146,14 +146,15 @@ class _LoginPageState extends State<LoginPage> {
                           controller: _pageController,
                           itemCount: banners.length,
                           onPageChanged: (index) {
-                            context
-                                .read<LoginBloc>()
-                                .add(IntroBannerPageChanged(index));
+                            context.read<LoginBloc>().add(
+                              IntroBannerPageChanged(index),
+                            );
                           },
                           itemBuilder: (context, index) {
                             final banner = banners[index];
-                            final fullUrl =
-                                ApiEndpoints.resolveImageUrl(banner.imageUrl);
+                            final fullUrl = ApiEndpoints.resolveImageUrl(
+                              banner.imageUrl,
+                            );
 
                             return Stack(
                               fit: StackFit.expand,
@@ -164,20 +165,22 @@ class _LoginPageState extends State<LoginPage> {
                                   alignment: Alignment.center,
                                   loadingBuilder:
                                       (context, child, loadingProgress) {
-                                    if (loadingProgress == null) return child;
-                                    return Container(
-                                      color: const Color(0xFF1B2838),
-                                      child: const Center(
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                            Colors.white54,
+                                        if (loadingProgress == null) {
+                                          return child;
+                                        }
+                                        return Container(
+                                          color: AppColors.black,
+                                          child: const Center(
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                    Colors.white54,
+                                                  ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                        );
+                                      },
                                   errorBuilder: (context, error, stackTrace) {
                                     return Image.network(
                                       'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=1000',
@@ -223,46 +226,33 @@ class _LoginPageState extends State<LoginPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              width: 48,
-                              height: 48,
+                              width: 58,
+                              height: 58,
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
+                                shape: BoxShape.circle,
+                                color: Colors.black,
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFFFFB800,
+                                  ).withValues(alpha: 0.7),
+                                  width: 1.5,
+                                ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.2),
-                                    blurRadius: 10,
+                                    color: Colors.black.withValues(alpha: 0.35),
+                                    blurRadius: 12,
                                     offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
-                              child: Center(
-                                child: Stack(
-                                  children: [
-                                    Container(
-                                      width: 20,
-                                      height: 20,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFE94E34), // Orange/Red
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    Positioned(
-                                      left: 8,
-                                      child: Container(
-                                        width: 20,
-                                        height: 20,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFF2A33A)
-                                              .withValues(alpha: 0.9), // Yellow
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/images/logo.png',
+                                  fit: BoxFit.cover,
                                 ),
                               ),
                             ),
+
                             const SizedBox(width: 16),
                             Text(
                               "Let's drive",
@@ -290,34 +280,34 @@ class _LoginPageState extends State<LoginPage> {
                           right: 0,
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(
-                              banners.length,
-                              (index) {
-                                final isActive =
-                                    index == state.currentBannerIndex;
-                                return AnimatedContainer(
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeOutCubic,
-                                  margin:
-                                      const EdgeInsets.symmetric(horizontal: 4),
-                                  width: isActive ? 22 : 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: isActive
-                                        ? Colors.white
-                                        : Colors.white.withValues(alpha: 0.45),
-                                    borderRadius: BorderRadius.circular(3),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.3),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1),
+                            children: List.generate(banners.length, (index) {
+                              final isActive =
+                                  index == state.currentBannerIndex;
+                              return AnimatedContainer(
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOutCubic,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                width: isActive ? 22 : 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: isActive
+                                      ? Colors.white
+                                      : Colors.white.withValues(alpha: 0.45),
+                                  borderRadius: BorderRadius.circular(3),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.3,
                                       ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
                           ),
                         ),
                     ],
@@ -391,50 +381,51 @@ class _LoginPageState extends State<LoginPage> {
                                     'Find a Driver',
                                     style: AppTypography.titleLarge.copyWith(
                                       color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF1A1A1A),
+                                          ? AppColors.white
+                                          : AppColors.textPrimary,
                                       fontWeight: FontWeight.w900,
                                       height: 1.1,
                                     ),
                                   ),
                                 ),
+
                                 // Brand Mark (Similar to the reference logo)
-                                Container(
-                                  height: 48,
-                                  width: 48,
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColors.surfaceElevatedDark
-                                        : AppColors.inputFillLight,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Center(
-                                    child: Stack(
-                                      children: [
-                                        Container(
-                                          width: 24,
-                                          height: 24,
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.primary,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        Positioned(
-                                          left: 10,
-                                          child: Container(
-                                            width: 24,
-                                            height: 24,
-                                            decoration: BoxDecoration(
-                                              color: AppColors.secondary
-                                                  .withValues(alpha: 0.8),
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                                // Container(
+                                //   height: 48,
+                                //   width: 48,
+                                //   decoration: BoxDecoration(
+                                //     color: isDark
+                                //         ? AppColors.surfaceElevatedDark
+                                //         : AppColors.inputFillLight,
+                                //     shape: BoxShape.circle,
+                                //   ),
+                                //   child: Center(
+                                //     child: Stack(
+                                //       children: [
+                                //         Container(
+                                //           width: 24,
+                                //           height: 24,
+                                //           decoration: const BoxDecoration(
+                                //             color: AppColors.primary,
+                                //             shape: BoxShape.circle,
+                                //           ),
+                                //         ),
+                                //         Positioned(
+                                //           left: 10,
+                                //           child: Container(
+                                //             width: 24,
+                                //             height: 24,
+                                //             decoration: BoxDecoration(
+                                //               color: AppColors.secondary
+                                //                   .withValues(alpha: 0.8),
+                                //               shape: BoxShape.circle,
+                                //             ),
+                                //           ),
+                                //         ),
+                                //       ],
+                                //     ),
+                                //   ),
+                                // ),
                               ],
                             ),
 

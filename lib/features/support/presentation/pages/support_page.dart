@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../bloc/support_bloc.dart';
@@ -213,7 +214,7 @@ class SupportPage extends StatelessWidget {
                         child: Text(
                           ticket.status,
                           style: TextStyle(
-                            color: ticket.status == 'Resolved' ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
+                            color: ticket.status == 'Resolved' ? AppColors.secondary : AppColors.darkOrange,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),

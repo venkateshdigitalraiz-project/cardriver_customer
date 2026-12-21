@@ -5,7 +5,7 @@ import '../entities/charges_entity.dart';
 
 abstract class BookingRepository {
   Future<BookingRateConfigEntity> getRateConfig();
-  Future<ChargesEntity> getCharges();
+  Future<ChargesEntity> getCharges({bool forceRefresh = false});
   Future<Map<String, dynamic>> submitBooking(Map<String, dynamic> payload);
   Future<BookingListResponseEntity> getDriverBookings({
     int page = 1,

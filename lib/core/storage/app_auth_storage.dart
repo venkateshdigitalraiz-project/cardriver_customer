@@ -135,7 +135,7 @@ class AppAuthStorage {
     return '';
   }
 
-  /// Returns cookie format 'user_token=<token>'
+  /// Returns cookie format `user_token=<token>`
   static Future<String> getOrCollectCookie() async {
     if (_cachedCookie != null && _cachedCookie!.isNotEmpty) {
       return _cachedCookie!;

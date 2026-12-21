@@ -176,10 +176,10 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: Color(0xFF1E3A8A),
+              primary: AppColors.info,
               onPrimary: Colors.white,
               surface: Colors.white,
-              onSurface: Color(0xFF0F172A),
+              onSurface: AppColors.textPrimary,
             ),
           ),
           child: child!,
@@ -307,14 +307,14 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             size: 20,
           ),
           onPressed: () => context.pop(),
@@ -323,14 +323,14 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           'Post a Driver Job',
           style: AppTypography.titleMedium.copyWith(
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontSize: 18,
           ),
         ),
         centerTitle: true,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1),
+          child: Container(color: AppColors.border, height: 1),
         ),
       ),
       body: BlocListener<BookingPaymentBloc, BookingPaymentState>(
@@ -457,7 +457,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                     ),
                     decoration: _inputDecoration(
                       hint: 'e.g. Private Chauffeur for Luxury Sedan',
@@ -481,14 +481,15 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                         label: Text(entry.value),
                         selected: isSelected,
                         onSelected: (selected) {
-                          if (selected)
+                          if (selected) {
                             setState(() => _selectedJobType = entry.key);
+                          }
                         },
-                        selectedColor: const Color(0xFF1E3A8A),
+                        selectedColor: AppColors.info,
                         labelStyle: TextStyle(
                           color: isSelected
                               ? Colors.white
-                              : const Color(0xFF334155),
+                              : AppColors.textSecondary,
                           fontWeight: isSelected
                               ? FontWeight.bold
                               : FontWeight.w500,
@@ -499,8 +500,8 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(
                             color: isSelected
-                                ? const Color(0xFF1E3A8A)
-                                : const Color(0xFFE2E8F0),
+                                ? AppColors.info
+                                : AppColors.border,
                           ),
                         ),
                       );
@@ -531,7 +532,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                               decoration: _inputDecoration(
                                 hint: _minMonthlySalary != null
@@ -577,7 +578,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.textPrimary,
                                   ),
                                   decoration: _inputDecoration(
                                     hint: 'DD MMM YYYY',
@@ -603,7 +604,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.02),
@@ -632,7 +633,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 color: _locationController.text.isNotEmpty
-                                    ? const Color(0xFF0F172A)
+                                    ? AppColors.textPrimary
                                     : AppColors.textSecondary,
                                 fontWeight: _locationController.text.isNotEmpty
                                     ? FontWeight.w600
@@ -660,7 +661,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           else
                             const Icon(
                               Icons.map_rounded,
-                              color: Color(0xFF1E3A8A),
+                              color: AppColors.info,
                               size: 20,
                             ),
                         ],
@@ -678,7 +679,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                     style: const TextStyle(
                       fontSize: 13,
                       height: 1.4,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                     ),
                     decoration: _inputDecoration(
                       hint:
@@ -704,7 +705,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           ? null
                           : _onPostJobPressed,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1E3A8A),
+                        backgroundColor: AppColors.info,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -766,14 +767,14 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)],
+          colors: [AppColors.info, AppColors.info],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A8A).withValues(alpha: 0.25),
+            color: AppColors.info.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -831,7 +832,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: AppColors.border),
         ),
         child: Row(
           children: [
@@ -840,7 +841,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
               width: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Color(0xFF1E3A8A),
+                color: AppColors.info,
               ),
             ),
             const SizedBox(width: 12),
@@ -874,7 +875,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
         : (options.isNotEmpty ? options.first.totalHours : null);
 
     return DropdownButtonFormField<int>(
-      value: effectiveValue,
+      initialValue: effectiveValue,
       decoration: _inputDecoration(
         hint: options.isEmpty
             ? 'No hours available'
@@ -883,7 +884,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
       ),
       icon: const Icon(
         Icons.keyboard_arrow_down_rounded,
-        color: Color(0xFF0F172A),
+        color: AppColors.textPrimary,
       ),
       dropdownColor: Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -899,7 +900,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -929,7 +930,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
       style: const TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF334155),
+        color: AppColors.textSecondary,
       ),
     );
   }
@@ -942,7 +943,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+      hintStyle: const TextStyle(fontSize: 13, color: AppColors.hint),
       errorMaxLines: errorMaxLines,
       errorStyle: const TextStyle(
         fontSize: 11,
@@ -950,27 +951,27 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
         fontWeight: FontWeight.w500,
       ),
       prefixIcon: prefixIcon != null
-          ? Icon(prefixIcon, size: 18, color: const Color(0xFF64748B))
+          ? Icon(prefixIcon, size: 18, color: AppColors.hint)
           : null,
       prefixText: prefixText,
       prefixStyle: const TextStyle(
         fontWeight: FontWeight.bold,
-        color: Color(0xFF0F172A),
+        color: AppColors.textPrimary,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF1E3A8A), width: 1.5),
+        borderSide: const BorderSide(color: AppColors.info, width: 1.5),
       ),
     );
   }
@@ -986,11 +987,11 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: const Color(0xFF10B981).withValues(alpha: 0.3),
+              color: AppColors.secondary.withValues(alpha: 0.3),
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                color: AppColors.secondary.withValues(alpha: 0.1),
                 blurRadius: 20,
                 offset: const Offset(0, 6),
               ),
@@ -1002,12 +1003,12 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFECFDF5),
+                  color: AppColors.lightGreen,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.check_circle_rounded,
-                  color: Color(0xFF059669),
+                  color: AppColors.secondary,
                   size: 48,
                 ),
               ),
@@ -1016,7 +1017,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                 'Job Posted Successfully!',
                 style: AppTypography.titleLarge.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                   fontSize: 20,
                 ),
               ),
@@ -1025,7 +1026,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                 state.response?.message ??
                     'Your job requirement is now active and live for verified drivers.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                style: const TextStyle(color: AppColors.hint, fontSize: 13),
               ),
               const SizedBox(height: 20),
 
@@ -1033,9 +1034,9 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: Column(
                     children: [
@@ -1045,7 +1046,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           const Text(
                             'Job ID',
                             style: TextStyle(
-                              color: Color(0xFF64748B),
+                              color: AppColors.hint,
                               fontSize: 12,
                             ),
                           ),
@@ -1062,7 +1063,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                               jobData.jobId,
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF1D4ED8),
+                                color: AppColors.info,
                                 fontSize: 12,
                                 fontFamily: 'monospace',
                               ),
@@ -1077,7 +1078,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           const Text(
                             'Role',
                             style: TextStyle(
-                              color: Color(0xFF64748B),
+                              color: AppColors.hint,
                               fontSize: 12,
                             ),
                           ),
@@ -1087,7 +1088,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                               textAlign: TextAlign.end,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                                 fontSize: 12,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -1102,7 +1103,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           const Text(
                             'Monthly Salary',
                             style: TextStyle(
-                              color: Color(0xFF64748B),
+                              color: AppColors.hint,
                               fontSize: 12,
                             ),
                           ),
@@ -1110,7 +1111,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                             '₹${jobData.monthlySalary}/mo',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF059669),
+                              color: AppColors.secondary,
                               fontSize: 12,
                             ),
                           ),
@@ -1123,7 +1124,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           const Text(
                             'Location',
                             style: TextStyle(
-                              color: Color(0xFF64748B),
+                              color: AppColors.hint,
                               fontSize: 12,
                             ),
                           ),
@@ -1133,7 +1134,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                               textAlign: TextAlign.end,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: AppColors.textSecondary,
                                 fontSize: 12,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -1170,7 +1171,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                     child: ElevatedButton(
                       onPressed: () => context.pop(),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1E3A8A),
+                        backgroundColor: AppColors.info,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),

@@ -25,7 +25,7 @@ class ValetActiveTicketCard extends StatelessWidget {
         gradient: LinearGradient(
           colors: isDark
               ? [const Color(0xFF1E2838), const Color(0xFF111722)]
-              : [const Color(0xFF1E293B), const Color(0xFF0F172A)],
+              : [AppColors.textPrimary, AppColors.textPrimary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -80,12 +80,12 @@ class ValetActiveTicketCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isRetrieval
                         ? const Color(0xFFFF5722).withValues(alpha: 0.2)
-                        : const Color(0xFF10B981).withValues(alpha: 0.2),
+                        : AppColors.secondary.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: isRetrieval
                           ? const Color(0xFFFF5722)
-                          : const Color(0xFF10B981),
+                          : AppColors.secondary,
                       width: 1,
                     ),
                   ),
@@ -161,7 +161,7 @@ class ValetActiveTicketCard extends StatelessWidget {
                         Text(
                           'PASS OTP',
                           style: AppTypography.labelSmall.copyWith(
-                            color: const Color(0xFF94A3B8),
+                            color: AppColors.hint,
                             fontSize: 10,
                           ),
                         ),
@@ -176,7 +176,7 @@ class ValetActiveTicketCard extends StatelessWidget {
                         Text(
                           'Bay: ${ticket.slotNumber}',
                           style: AppTypography.labelSmall.copyWith(
-                            color: const Color(0xFFCBD5E1),
+                            color: AppColors.border,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -199,7 +199,7 @@ class ValetActiveTicketCard extends StatelessWidget {
                       child: Text(
                         ticket.locationName,
                         style: AppTypography.bodySmall.copyWith(
-                          color: const Color(0xFFCBD5E1),
+                          color: AppColors.border,
                           fontWeight: FontWeight.w500,
                         ),
                         maxLines: 1,
@@ -243,7 +243,7 @@ class ValetActiveTicketCard extends StatelessWidget {
                             Text(
                               'Assigned Valet Captain',
                               style: AppTypography.labelSmall.copyWith(
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.hint,
                                 fontSize: 11,
                               ),
                             ),
@@ -258,10 +258,10 @@ class ValetActiveTicketCard extends StatelessWidget {
                           }
                         },
                         icon: const Icon(Icons.call_rounded),
-                        color: const Color(0xFF10B981),
+                        color: AppColors.secondary,
                         style: IconButton.styleFrom(
                           backgroundColor:
-                              const Color(0xFF10B981).withValues(alpha: 0.15),
+                              AppColors.secondary.withValues(alpha: 0.15),
                         ),
                       ),
                     ],
@@ -289,10 +289,10 @@ class ValetActiveTicketCard extends StatelessWidget {
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isRetrieval
-                      ? const Color(0xFF334155)
+                      ? AppColors.textSecondary
                       : AppColors.primary,
                   foregroundColor: isRetrieval
-                      ? const Color(0xFF94A3B8)
+                      ? AppColors.hint
                       : const Color(0xFF0B0E14),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(

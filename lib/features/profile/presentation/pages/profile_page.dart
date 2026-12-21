@@ -261,15 +261,15 @@ class ProfileView extends StatelessWidget {
                                   },
                                 ),
                                 _buildDivider(),
-                                _buildPremiumMenuItem(
-                                  title: 'Notifications',
-                                  icon: Icons.notifications_rounded,
-                                  iconBgColor: Colors.purple.shade50,
-                                  iconColor: Colors.purple.shade700,
-                                  onTap: () {
-                                    context.push(AppRoutes.notifications);
-                                  },
-                                ),
+                                // _buildPremiumMenuItem(
+                                //   title: 'Notifications',
+                                //   icon: Icons.notifications_rounded,
+                                //   iconBgColor: Colors.purple.shade50,
+                                //   iconColor: Colors.purple.shade700,
+                                //   onTap: () {
+                                //     context.push(AppRoutes.notifications);
+                                //   },
+                                // ),
                               ],
                             ),
 
@@ -447,14 +447,14 @@ class ProfileView extends StatelessWidget {
       titleBadge: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
-          color: const Color(0xFFECFDF5),
+          color: AppColors.lightGreen,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFA7F3D0)),
         ),
         child: const Text(
           'Earn ₹100',
           style: TextStyle(
-            color: Color(0xFF059669),
+            color: AppColors.secondary,
             fontSize: 11,
             fontWeight: FontWeight.w700,
           ),
@@ -462,8 +462,8 @@ class ProfileView extends StatelessWidget {
       ),
       subtitle: 'Invite friends & get ₹100 ride cashback in your wallet',
       icon: Icons.card_giftcard_rounded,
-      iconBgColor: const Color(0xFFFFFBEB),
-      iconColor: const Color(0xFFD97706),
+      iconBgColor: AppColors.lightOrange,
+      iconColor: AppColors.darkOrange,
       onTap: () {
         context.push(AppRoutes.referAndEarn);
       },
@@ -475,8 +475,8 @@ class ProfileView extends StatelessWidget {
       title: 'Wallet',
       subtitle: 'Check balance & wallet transactions',
       icon: Icons.account_balance_wallet_rounded,
-      iconBgColor: const Color(0xFFFFF8E1),
-      iconColor: const Color(0xFFE69500),
+      iconBgColor: AppColors.lightOrange,
+      iconColor: AppColors.darkOrange,
       onTap: () {
         context.push(AppRoutes.userWallet);
       },

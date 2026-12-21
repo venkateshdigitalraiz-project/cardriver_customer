@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cache/charges_cache.dart';
+import '../../../booking/domain/entities/charges_entity.dart';
 import '../../../booking/domain/usecases/get_charges_usecase.dart';
 import '../../domain/usecases/post_user_job_usecase.dart';
 import 'post_job_event.dart';
@@ -8,6 +10,7 @@ import 'post_job_state.dart';
 class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
   final PostUserJobUseCase postUserJobUseCase;
   final GetChargesUseCase? getChargesUseCase;
+  StreamSubscription<ChargesEntity>? _chargesChangedSubscription;
 
   PostJobBloc({required this.postUserJobUseCase, this.getChargesUseCase})
     : super(
@@ -25,8 +28,36 @@ class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
         ),
       ) {
     on<LoadJobChargesEvent>(_onLoadJobCharges);
+    on<JobChargesUpdatedFromCacheEvent>((event, emit) {
+      final charges = event.charges is ChargesEntity
+          ? event.charges as ChargesEntity
+          : ChargesCache.instance.charges;
+      if (charges != null) {
+        emit(
+          state.copyWith(
+            isLoadingCharges: false,
+            permanentJobs: charges.permanentJobs,
+            jobPostingFee: charges.chargesLimits.jobPostingConfig.postingFee,
+          ),
+        );
+      }
+    });
     on<SubmitJobPostEvent>(_onSubmitJobPost);
     on<ResetJobPostEvent>(_onResetJobPost);
+
+    _chargesChangedSubscription = ChargesCache.instance.onChargesChanged.listen(
+      (charges) {
+        if (!isClosed) {
+          add(JobChargesUpdatedFromCacheEvent(charges));
+        }
+      },
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _chargesChangedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoadJobCharges(
@@ -36,7 +67,7 @@ class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
     if (getChargesUseCase == null) return;
     emit(state.copyWith(isLoadingCharges: true));
     try {
-      final charges = await getChargesUseCase!();
+      final charges = await getChargesUseCase!(forceRefresh: true);
       emit(
         state.copyWith(
           isLoadingCharges: false,

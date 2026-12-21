@@ -56,9 +56,9 @@ class ValetParkingBloc extends Bloc<ValetParkingEvent, ValetParkingState> {
           (statusFilter == 'all' || statusFilter.trim().isEmpty)
               ? ''
               : statusFilter.trim().toLowerCase();
-      if (!ChargesCache.instance.hasData && getChargesUseCase != null) {
+      if (getChargesUseCase != null) {
         try {
-          await getChargesUseCase!();
+          await getChargesUseCase!(forceRefresh: true);
         } catch (_) {}
       }
 

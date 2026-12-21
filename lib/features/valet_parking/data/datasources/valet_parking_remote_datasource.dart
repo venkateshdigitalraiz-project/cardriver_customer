@@ -53,7 +53,6 @@ class ValetParkingRemoteDataSourceImpl implements ValetParkingRemoteDataSource {
 
     final headers = {
       'Content-Type': 'application/json',
-      'Cookie': cookie,
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 

@@ -26,7 +26,6 @@ class UserWalletRemoteDataSourceImpl implements UserWalletRemoteDataSource {
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      if (cookie.isNotEmpty) 'Cookie': cookie,
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 

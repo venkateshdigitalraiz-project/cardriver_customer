@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/entities/driver_entity.dart';
@@ -97,7 +98,7 @@ class DriverCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF8E1),
+                      color: AppColors.lightOrange,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../core/cache/charges_cache.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/publish_location_field.dart';
@@ -12,6 +13,7 @@ import '../../../domain/entities/stopover_entity.dart';
 import '../../bloc/flow/booking_flow_bloc.dart';
 import '../../bloc/flow/booking_flow_event.dart';
 import '../../bloc/flow/booking_flow_state.dart';
+import 'step_duration.dart';
 import 'step_schedule.dart';
 
 class StepLocationVehicle extends StatefulWidget {
@@ -49,6 +51,32 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
     return 12742 * math.asin(math.sqrt(a)); // 2 * R; R = 6371 km
   }
 
+  bool _areLocationsSame({
+    String? originAddress,
+    double? originLat,
+    double? originLng,
+    String? destinationAddress,
+    double? destinationLat,
+    double? destinationLng,
+  }) {
+    final normOrigin = (originAddress ?? '').trim().toLowerCase();
+    final normDest = (destinationAddress ?? '').trim().toLowerCase();
+    if (normOrigin.isNotEmpty && normDest.isNotEmpty && normOrigin == normDest) {
+      return true;
+    }
+    if (originLat != null &&
+        originLng != null &&
+        destinationLat != null &&
+        destinationLng != null) {
+      final latDiff = (originLat - destinationLat).abs();
+      final lngDiff = (originLng - destinationLng).abs();
+      if (latDiff < 0.0003 && lngDiff < 0.0003) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<void> _openAddStopover(
     BuildContext context, {
     String? originAddress,
@@ -59,6 +87,74 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
     double? destinationLng,
     List<StopoverEntity> stopovers = const [],
   }) async {
+    if (_areLocationsSame(
+      originAddress: originAddress,
+      originLat: originLat,
+      originLng: originLng,
+      destinationAddress: destinationAddress,
+      destinationLat: destinationLat,
+      destinationLng: destinationLng,
+    )) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pickup and drop-off locations cannot be the same. Please select a different location.',
+          ),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final flowState = context.read<BookingFlowBloc>().state;
+    if (flowState.request.scheduleDate == null ||
+        flowState.request.scheduleHour == null ||
+        flowState.request.scheduleMinute == null) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select pickup date & time first'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (originLat != null &&
+        originLng != null &&
+        destinationLat != null &&
+        destinationLng != null) {
+      final activeCharges = flowState.charges ?? ChargesCache.instance.charges;
+      final distanceLimit = activeCharges?.resolveDistanceLimitKm(
+            isOutstation: flowState.request.isOutstation,
+            tripType: flowState.request.tripType,
+            scheduleHour: flowState.request.scheduleHour,
+          ) ??
+          0.0;
+      final distance = _calculateDistance(
+        originLat,
+        originLng,
+        destinationLat,
+        destinationLng,
+      );
+      if (distanceLimit > 0 && distance > distanceLimit) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Distance (${distance.toStringAsFixed(1)} km) exceeds the maximum ${distanceLimit.toInt()} km limit for this trip. Please select a closer location or choose Outstation.',
+            ),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+
     final result = await context.push<Map<String, dynamic>>(
       AppRoutes.addStopover,
       extra: {
@@ -103,6 +199,26 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
     }
   }
 
+  void _onSelectJourneyType(
+    BuildContext context,
+    BookingFlowState state,
+    String nextTripType,
+  ) {
+    final bool isOutstation = state.request.isOutstation;
+    if (state.request.tripType != nextTripType) {
+      _pickupController.clear();
+      _dropController.clear();
+      context.read<BookingFlowBloc>().add(const ClearLocationEvent());
+    }
+
+    context.read<BookingFlowBloc>().add(
+      UpdateTripTypeEvent(
+        isOutstation: isOutstation,
+        tripType: nextTripType,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<BookingFlowBloc, BookingFlowState>(
@@ -125,7 +241,82 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Rapido Style Unified Location Picker
+              // Step 1: Pickup Date & Time + Estimated Usage Duration
+              const StepSchedule(),
+              const SizedBox(height: 24),
+
+              // Step 2: Journey Type Selection (One Way / Round Trip)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Journey Type',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isOutstation
+                          ? Colors.orange.shade50
+                          : Colors.teal.shade50,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: isOutstation
+                            ? Colors.orange.shade200
+                            : Colors.teal.shade200,
+                      ),
+                    ),
+                    child: Text(
+                      isOutstation ? 'Outstation' : 'Local',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: isOutstation
+                            ? Colors.orange.shade900
+                            : Colors.teal.shade900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _buildTripTypeCard(
+                    title: 'One Way',
+                    subtitle: isOutstation
+                        ? 'Drop at destination'
+                        : 'Single drop-off',
+                    icon: Icons.near_me,
+                    isSelected: !isRoundTrip,
+                    onTap: () {
+                      _onSelectJourneyType(context, state, 'One Way');
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  _buildTripTypeCard(
+                    title: 'Round Trip',
+                    subtitle: isOutstation
+                        ? 'Return to origin'
+                        : 'Return to pickup',
+                    icon: Icons.sync_alt,
+                    isSelected: isRoundTrip,
+                    onTap: () {
+                      _onSelectJourneyType(context, state, 'Round Trip');
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Step 3: Rapido Style Unified Location Picker
               Stack(
                 children: [
                   Container(
@@ -241,6 +432,27 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                                     controller: _dropController,
                                     onChanged: (val) {},
                                     onAddressDetailsSelected: (details) {
+                                      if (state.request.scheduleDate == null ||
+                                          state.request.scheduleHour == null ||
+                                          state.request.scheduleMinute == null) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).hideCurrentSnackBar();
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Please select pickup date & time first',
+                                            ),
+                                            backgroundColor: AppColors.error,
+                                            behavior: SnackBarBehavior.floating,
+                                          ),
+                                        );
+                                        _dropController.clear();
+                                        return;
+                                      }
+
                                       if (state.request.pickupLat != null &&
                                           state.request.pickupLng != null &&
                                           details.lat != null &&
@@ -251,6 +463,39 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                                           details.lat,
                                           details.lng,
                                         );
+                                        final activeCharges =
+                                            state.charges ??
+                                            ChargesCache.instance.charges;
+                                        final distanceLimit =
+                                            activeCharges?.resolveDistanceLimitKm(
+                                              isOutstation:
+                                                  state.request.isOutstation,
+                                              tripType: state.request.tripType,
+                                              scheduleHour:
+                                                  state.request.scheduleHour,
+                                            ) ??
+                                            0.0;
+
+                                        if (distanceLimit > 0 &&
+                                            distance > distanceLimit) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).hideCurrentSnackBar();
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Distance (${distance.toStringAsFixed(1)} km) exceeds the maximum ${distanceLimit.toInt()} km limit for this trip. Please select a closer destination or choose Outstation.',
+                                              ),
+                                              backgroundColor: AppColors.error,
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                          _dropController.clear();
+                                          return;
+                                        }
 
                                         if (distance > 100 && !isOutstation) {
                                           ScaffoldMessenger.of(
@@ -373,92 +618,11 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
               ],
               const SizedBox(height: 24),
 
-              // Journey Type Selection (One Way / Round Trip)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Journey Type',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isOutstation
-                          ? Colors.orange.shade50
-                          : Colors.teal.shade50,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: isOutstation
-                            ? Colors.orange.shade200
-                            : Colors.teal.shade200,
-                      ),
-                    ),
-                    child: Text(
-                      isOutstation ? 'Outstation' : 'Local',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isOutstation
-                            ? Colors.orange.shade900
-                            : Colors.teal.shade900,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _buildTripTypeCard(
-                    title: 'One Way',
-                    subtitle: isOutstation
-                        ? 'Drop at destination'
-                        : 'Single drop-off',
-                    icon: Icons.near_me,
-                    isSelected: !isRoundTrip,
-                    onTap: () {
-                      context.read<BookingFlowBloc>().add(
-                        UpdateTripTypeEvent(
-                          isOutstation: isOutstation,
-                          tripType: 'One Way',
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 12),
-                  _buildTripTypeCard(
-                    title: 'Round Trip',
-                    subtitle: isOutstation
-                        ? 'Return to origin'
-                        : 'Return to pickup',
-                    icon: Icons.sync_alt,
-                    isSelected: isRoundTrip,
-                    onTap: () {
-                      context.read<BookingFlowBloc>().add(
-                        UpdateTripTypeEvent(
-                          isOutstation: isOutstation,
-                          tripType: 'Round Trip',
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
+              // Step 4: Estimated Usage Duration
+              const StepDuration(padding: EdgeInsets.zero),
               const SizedBox(height: 24),
 
-              // Step Schedule (Estimated Usage & Pickup Date/Time)
-              const StepSchedule(),
-              const SizedBox(height: 24),
-
-              // Car for Today
+              // Step 5: Car for Today
               const Text(
                 'Car for Today',
                 style: TextStyle(

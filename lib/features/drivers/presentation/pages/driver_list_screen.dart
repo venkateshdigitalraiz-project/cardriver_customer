@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/datasources/driver_remote_datasource.dart';
@@ -228,7 +229,7 @@ class _DriverListScreenViewState extends State<_DriverListScreenView> {
                             width: 8,
                             height: 8,
                             decoration: const BoxDecoration(
-                              color: Color(0xFFFBE74D),
+                              color: AppColors.primary,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -529,8 +530,8 @@ class _DriverListScreenViewState extends State<_DriverListScreenView> {
                                     color:
                                         widget.searchType ==
                                             DriverSearchType.local
-                                        ? const Color(0xFFE8F5E9)
-                                        : const Color(0xFFFFF3E0),
+                                        ? AppColors.lightGreen
+                                        : AppColors.lightOrange,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color:
@@ -551,8 +552,8 @@ class _DriverListScreenViewState extends State<_DriverListScreenView> {
                                         color:
                                             widget.searchType ==
                                                 DriverSearchType.local
-                                            ? const Color(0xFF2E7D32)
-                                            : const Color(0xFFE65100),
+                                            ? AppColors.secondary
+                                            : AppColors.darkOrange,
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(

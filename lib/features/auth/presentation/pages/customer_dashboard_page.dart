@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/api_logger.dart';
@@ -249,7 +250,7 @@ class _CustomerDashboardPageViewState
               // Yellow Banner
               Container(
                 width: double.infinity,
-                color: const Color(0xFFFBE74D),
+                color: AppColors.primary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

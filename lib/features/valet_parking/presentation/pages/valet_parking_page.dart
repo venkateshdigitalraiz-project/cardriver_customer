@@ -125,8 +125,8 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
   Widget build(BuildContext context) {
     const bg = Colors.white;
     const cardBg = Colors.white;
-    const textCol = Color(0xFF0F172A);
-    const subTextCol = Color(0xFF64748B);
+    const textCol = AppColors.textPrimary;
+    const subTextCol = AppColors.hint;
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -166,7 +166,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                     Expanded(child: Text(state.successMessage!)),
                   ],
                 ),
-                backgroundColor: const Color(0xFF10B981),
+                backgroundColor: AppColors.secondary,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -247,7 +247,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                               color: AppColors.info,
                               tooltip: 'Filter Valet Bookings',
                               style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFFF1F5F9),
+                                backgroundColor: AppColors.background,
                               ),
                             ),
                           ],
@@ -283,7 +283,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                                 title: 'Completed',
                                 value: '${state.completedCount}',
                                 icon: Icons.check_circle_outline_rounded,
-                                accentColor: const Color(0xFF10B981),
+                                accentColor: AppColors.secondary,
                                 cardBg: cardBg,
                               ),
                             ),
@@ -297,7 +297,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                         //     color: cardBg,
                         //     borderRadius: BorderRadius.circular(16),
                         //     border: Border.all(
-                        //       color: const Color(0xFFE2E8F0),
+                        //       color: AppColors.border,
                         //     ),
                         //     boxShadow: [
                         //       BoxShadow(
@@ -411,7 +411,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                     label: 'Completed',
                     filterKey: 'completed',
                     isSelected: state.selectedStatusFilter == 'completed',
-                    activeColor: const Color(0xFF10B981),
+                    activeColor: AppColors.secondary,
                   ),
                 ],
               ),
@@ -440,7 +440,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                               const Icon(
                                 Icons.event_busy_rounded,
                                 size: 48,
-                                color: Color(0xFF94A3B8),
+                                color: AppColors.hint,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -453,7 +453,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
                               const Text(
                                 'No orders match the selected filter or search keyword.',
                                 style: TextStyle(
-                                  color: Color(0xFF94A3B8),
+                                  color: AppColors.hint,
                                   fontSize: 13,
                                 ),
                                 textAlign: TextAlign.center,
@@ -493,7 +493,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
       label: Text(
         label,
         style: TextStyle(
-          color: isSelected ? const Color(0xFF0B0E14) : const Color(0xFF475569),
+          color: isSelected ? const Color(0xFF0B0E14) : AppColors.textSecondary,
           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
           fontSize: 12,
         ),
@@ -504,7 +504,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(
-          color: isSelected ? activeColor : const Color(0xFFE2E8F0),
+          color: isSelected ? activeColor : AppColors.border,
         ),
       ),
       onSelected: (selected) {
@@ -554,7 +554,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
           Text(
             'AVAILABLE VALET STATIONS',
             style: AppTypography.labelSmall.copyWith(
-              color: const Color(0xFF64748B),
+              color: AppColors.hint,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
             ),
@@ -585,7 +585,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -630,7 +630,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
             value,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w800,
             ),
@@ -640,7 +640,7 @@ class _ValetParkingPageViewState extends State<_ValetParkingPageView>
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Color(0xFF64748B),
+              color: AppColors.hint,
               fontSize: 11,
               fontWeight: FontWeight.w500,
             ),
@@ -767,11 +767,11 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
         canvasColor: Colors.white,
         colorScheme: Theme.of(context).colorScheme.copyWith(
           surface: Colors.white,
-          onSurface: const Color(0xFF0F172A),
+          onSurface: AppColors.textPrimary,
         ),
         textTheme: Theme.of(context).textTheme.apply(
-          bodyColor: const Color(0xFF0F172A),
-          displayColor: const Color(0xFF0F172A),
+          bodyColor: AppColors.textPrimary,
+          displayColor: AppColors.textPrimary,
         ),
       ),
       child: Container(
@@ -796,7 +796,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFCBD5E1),
+                      color: AppColors.border,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -812,7 +812,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                         Icon(
                           Icons.tune_rounded,
                           size: 20,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                         SizedBox(width: 8),
                         Text(
@@ -820,7 +820,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -830,7 +830,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                       icon: const Icon(
                         Icons.close_rounded,
                         size: 20,
-                        color: Color(0xFF64748B),
+                        color: AppColors.hint,
                       ),
                       onPressed: () => Navigator.of(context).pop(),
                       padding: EdgeInsets.zero,
@@ -840,13 +840,13 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                 ),
 
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                const Divider(height: 1, color: AppColors.background),
                 const SizedBox(height: 16),
 
                 const Text(
                   'Booking Status',
                   style: TextStyle(
-                    color: Color(0xFF334155),
+                    color: AppColors.textSecondary,
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                     letterSpacing: 0.1,
@@ -856,40 +856,40 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
 
                 // Dropdown with "pending,confirmed,inprogress,complected"
                 DropdownButtonFormField<String>(
-                  value: _selectedStatus,
+                  initialValue: _selectedStatus,
                   style: const TextStyle(
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
                   ),
                   icon: const Icon(
                     Icons.arrow_drop_down_rounded,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(
                       Icons.flag_rounded,
                       size: 18,
-                      color: Color(0xFF64748B),
+                      color: AppColors.hint,
                     ),
                     filled: true,
-                    fillColor: const Color(0xFFF8FAFC),
+                    fillColor: AppColors.background,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 12,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      borderSide: const BorderSide(color: AppColors.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                      borderSide: const BorderSide(color: AppColors.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(
-                        color: Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                         width: 1.5,
                       ),
                     ),
@@ -902,7 +902,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                         child: Text(
                           'Pending (new_request)',
                           style: TextStyle(
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -913,7 +913,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                         child: Text(
                           'Confirmed',
                           style: TextStyle(
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -924,7 +924,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                         child: Text(
                           'In Progress',
                           style: TextStyle(
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -935,7 +935,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                         child: Text(
                           'Completed',
                           style: TextStyle(
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -949,7 +949,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                       child: Text(
                         'Pending (new_request)',
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -960,7 +960,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                       child: Text(
                         'Confirmed',
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -971,7 +971,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                       child: Text(
                         'In Progress',
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -982,7 +982,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                       child: Text(
                         'Completed',
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1007,8 +1007,8 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF475569),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            foregroundColor: AppColors.textSecondary,
+                            side: const BorderSide(color: AppColors.border),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -1030,7 +1030,7 @@ class _ValetFilterBottomSheetState extends State<_ValetFilterBottomSheet> {
                         child: ElevatedButton(
                           onPressed: () => widget.onApply(_selectedStatus),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
+                            backgroundColor: AppColors.textPrimary,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(

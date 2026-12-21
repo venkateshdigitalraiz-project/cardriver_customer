@@ -44,10 +44,10 @@ class _ValetBookingSheetState extends State<ValetBookingSheet> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF161D29) : Colors.white;
-    final textCol = isDark ? Colors.white : const Color(0xFF0F172A);
-    final subTextCol = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final inputBg = isDark ? const Color(0xFF0F141D) : const Color(0xFFF8FAFC);
-    final inputBorder = isDark ? const Color(0xFF263347) : const Color(0xFFE2E8F0);
+    final textCol = isDark ? Colors.white : AppColors.textPrimary;
+    final subTextCol = isDark ? AppColors.hint : AppColors.hint;
+    final inputBg = isDark ? const Color(0xFF0F141D) : AppColors.background;
+    final inputBorder = isDark ? const Color(0xFF263347) : AppColors.border;
 
     final double baseFare = widget.location.ratePerHour * _selectedHours;
     final taxConfig = ChargesCache.instance.charges?.chargesLimits.taxConfig;
@@ -402,7 +402,7 @@ class _ValetBookingSheetState extends State<ValetBookingSheet> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+      hintStyle: const TextStyle(color: AppColors.hint, fontSize: 13),
       prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
       filled: true,
       fillColor: fillColor,

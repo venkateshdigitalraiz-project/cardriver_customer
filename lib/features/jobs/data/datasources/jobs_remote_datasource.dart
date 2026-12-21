@@ -68,7 +68,6 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-      if (token.isNotEmpty) 'Cookie': 'user_token=$token; token=$token',
     };
 
     final payload = request.toJson();
@@ -127,7 +126,6 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-      if (token.isNotEmpty) 'Cookie': 'user_token=$token; token=$token',
     };
 
     final queryParams = <String, dynamic>{
@@ -185,7 +183,6 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-      if (token.isNotEmpty) 'Cookie': 'user_token=$token; token=$token',
     };
 
     final url = '${ApiEndpoints.userJobs}/$jobId';
@@ -240,7 +237,6 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-      if (token.isNotEmpty) 'Cookie': 'user_token=$token; token=$token',
     };
 
     final url = '${ApiEndpoints.userJobs}/$jobId';

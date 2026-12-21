@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../bloc/navigation_bloc.dart';
 import '../bloc/navigation_event.dart';
@@ -56,7 +57,7 @@ class _MainPageView extends StatelessWidget {
               backgroundColor: const Color(0xFF26262B),
               elevation: 0,
               type: BottomNavigationBarType.fixed,
-              selectedItemColor: const Color(0xFFFFB800),
+              selectedItemColor: AppColors.primary,
               unselectedItemColor: Colors.white70,
               selectedLabelStyle: AppTypography.labelMedium.copyWith(
                 fontWeight: FontWeight.w800,

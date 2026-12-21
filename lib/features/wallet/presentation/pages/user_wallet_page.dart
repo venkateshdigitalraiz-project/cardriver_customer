@@ -185,7 +185,7 @@ class _UserWalletView extends StatelessWidget {
                       Text(
                         'Available Balance',
                         style: AppTypography.bodySmall.copyWith(
-                          color: const Color(0xFF334155),
+                          color: AppColors.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -371,7 +371,7 @@ class _UserWalletView extends StatelessWidget {
             border: Border.all(color: accentColor.withValues(alpha: 0.16)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+                color: AppColors.textPrimary.withValues(alpha: 0.04),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),

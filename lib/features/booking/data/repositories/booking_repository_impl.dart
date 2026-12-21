@@ -17,12 +17,12 @@ class BookingRepositoryImpl implements BookingRepository {
   }
 
   @override
-  Future<ChargesEntity> getCharges() async {
+  Future<ChargesEntity> getCharges({bool forceRefresh = false}) async {
     final cache = ChargesCache.instance;
-    if (cache.hasData) {
+    if (!forceRefresh && cache.hasData) {
       return cache.charges!;
     }
-    if (cache.inFlight != null) {
+    if (!forceRefresh && cache.inFlight != null) {
       return await cache.inFlight!;
     }
     final future = remoteDataSource.fetchCharges();

@@ -254,7 +254,6 @@ class CustomerSocketService {
             .setQuery({'token': cleanToken})
             .setExtraHeaders({
               'Authorization': 'Bearer $cleanToken',
-              'Cookie': 'user_token=$cleanToken',
             })
             .build(),
       );

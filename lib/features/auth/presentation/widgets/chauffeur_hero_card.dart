@@ -21,7 +21,7 @@ class _ChauffeurHeroCardState extends State<ChauffeurHeroCard>
       'title': 'Hourly Driver',
       'tag': 'From \$12/hr',
       'subtitle': 'In-city trips & errands',
-      'color': const Color(0xFFFFB800),
+      'color': AppColors.primary,
     },
     {
       'icon': Icons.alt_route_rounded,
@@ -35,7 +35,7 @@ class _ChauffeurHeroCardState extends State<ChauffeurHeroCard>
       'title': 'Outstation Trip',
       'tag': 'Round-Trip',
       'subtitle': 'Weekend & highway travel',
-      'color': const Color(0xFF10B981),
+      'color': AppColors.secondary,
     },
     {
       'icon': Icons.nightlife_rounded,

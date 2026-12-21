@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -12,10 +13,10 @@ class ValetBookingDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const bg = Colors.white;
-    const textCol = Color(0xFF0F172A);
-    const subTextCol = Color(0xFF64748B);
-    const cardBg = Color(0xFFF8FAFC);
-    const borderCol = Color(0xFFE2E8F0);
+    const textCol = AppColors.textPrimary;
+    const subTextCol = AppColors.hint;
+    const cardBg = AppColors.background;
+    const borderCol = AppColors.border;
 
     final dateStr = DateFormat('EEEE, d MMMM yyyy').format(booking.eventDate);
     final isCompleted = booking.isCompleted;
@@ -23,9 +24,9 @@ class ValetBookingDetailSheet extends StatelessWidget {
 
     // Status styling configuration
     final statusColor = isCompleted
-        ? const Color(0xFF10B981)
+        ? AppColors.secondary
         : isInProgress
-        ? const Color(0xFFF59E0B)
+        ? AppColors.warning
         : const Color(0xFF0284C7);
 
     final statusBg = statusColor.withValues(alpha: 0.12);
@@ -62,7 +63,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
               height: 4.5,
               margin: const EdgeInsets.only(top: 12, bottom: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
+                color: AppColors.border,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -80,12 +81,12 @@ class ValetBookingDetailSheet extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFBE74D).withValues(alpha: 0.25),
+                        color: AppColors.primary.withValues(alpha: 0.25),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.local_parking_rounded,
-                        color: Color(0xFFD97706),
+                        color: AppColors.darkOrange,
                         size: 18,
                       ),
                     ),
@@ -124,7 +125,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                                 child: Icon(
                                   Icons.copy_rounded,
                                   size: 14,
-                                  color: Color(0xFFD97706),
+                                  color: AppColors.darkOrange,
                                 ),
                               ),
                             ),
@@ -145,7 +146,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
 
                 // Close Button
                 Material(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.background,
                   shape: const CircleBorder(),
                   child: InkWell(
                     onTap: () => Navigator.pop(context),
@@ -155,7 +156,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                       child: Icon(
                         Icons.close_rounded,
                         size: 18,
-                        color: Color(0xFF64748B),
+                        color: AppColors.hint,
                       ),
                     ),
                   ),
@@ -164,7 +165,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
             ),
           ),
 
-          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, thickness: 1, color: AppColors.background),
 
           // 3. Scrollable Content Body
           Expanded(
@@ -181,15 +182,15 @@ class ValetBookingDetailSheet extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          const Color(0xFFFBE74D).withValues(alpha: 0.16),
-                          const Color(0xFFFFB800).withValues(alpha: 0.05),
+                          AppColors.primary.withValues(alpha: 0.16),
+                          AppColors.primary.withValues(alpha: 0.05),
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: const Color(0xFFFFB800).withValues(alpha: 0.35),
+                        color: AppColors.primary.withValues(alpha: 0.35),
                         width: 1.4,
                       ),
                       boxShadow: [
@@ -218,7 +219,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: const Color(0xFFE2E8F0),
+                                  color: AppColors.border,
                                 ),
                               ),
                               child: Row(
@@ -227,7 +228,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                                   Icon(
                                     eventTypeIcon,
                                     size: 13,
-                                    color: const Color(0xFFD97706),
+                                    color: AppColors.darkOrange,
                                   ),
                                   const SizedBox(width: 5),
                                   Text(
@@ -235,7 +236,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                                     style: const TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w800,
-                                      color: Color(0xFF0F172A),
+                                      color: AppColors.textPrimary,
                                       letterSpacing: 0.4,
                                     ),
                                   ),
@@ -352,7 +353,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                         ),
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+                          child: Divider(height: 1, color: AppColors.border),
                         ),
                         _buildDetailRow(
                           icon: Icons.schedule_rounded,
@@ -362,7 +363,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                         ),
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+                          child: Divider(height: 1, color: AppColors.border),
                         ),
                         _buildDetailRow(
                           icon: Icons.badge_rounded,
@@ -405,7 +406,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                               ),
                               child: const Icon(
                                 Icons.apartment_rounded,
-                                color: Color(0xFFD97706),
+                                color: AppColors.darkOrange,
                                 size: 20,
                               ),
                             ),
@@ -443,7 +444,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -451,7 +452,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                               const Icon(
                                 Icons.pin_drop_rounded,
                                 size: 16,
-                                color: Color(0xFFD97706),
+                                color: AppColors.darkOrange,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -459,7 +460,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                                   booking.address,
                                   style: const TextStyle(
                                     fontSize: 12.5,
-                                    color: Color(0xFF334155),
+                                    color: AppColors.textSecondary,
                                     fontWeight: FontWeight.w600,
                                     height: 1.4,
                                   ),
@@ -493,7 +494,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                         //         const Icon(
                         //           Icons.gps_fixed_rounded,
                         //           size: 13,
-                        //           color: Color(0xFF047857),
+                        //           color: AppColors.darkGreen,
                         //         ),
                         //         const SizedBox(width: 6),
                         //         Text(
@@ -502,7 +503,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                         //             fontFamily: 'monospace',
                         //             fontSize: 11,
                         //             fontWeight: FontWeight.w700,
-                        //             color: Color(0xFF047857),
+                        //             color: AppColors.darkGreen,
                         //           ),
                         //         ),
                         //       ],
@@ -527,7 +528,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFBE74D).withValues(alpha: 0.12),
+                        color: AppColors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: const Color(
@@ -541,7 +542,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                           const Icon(
                             Icons.sticky_note_2_rounded,
                             size: 18,
-                            color: Color(0xFFD97706),
+                            color: AppColors.darkOrange,
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -593,7 +594,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                           child: Divider(
                             height: 1,
                             thickness: 1,
-                            color: Color(0xFFE2E8F0),
+                            color: AppColors.border,
                           ),
                         ),
                         // Total Row Highlight
@@ -613,7 +614,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ],
@@ -629,7 +630,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -642,8 +643,8 @@ class ValetBookingDetailSheet extends StatelessWidget {
                                         : Icons.pending_rounded,
                                     size: 16,
                                     color: booking.isPaid
-                                        ? const Color(0xFF10B981)
-                                        : const Color(0xFFF59E0B),
+                                        ? AppColors.secondary
+                                        : AppColors.warning,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -652,8 +653,8 @@ class ValetBookingDetailSheet extends StatelessWidget {
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                       color: booking.isPaid
-                                          ? const Color(0xFF10B981)
-                                          : const Color(0xFFD97706),
+                                          ? AppColors.secondary
+                                          : AppColors.darkOrange,
                                     ),
                                   ),
                                 ],
@@ -694,7 +695,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             decoration: const BoxDecoration(
               color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+              border: Border(top: BorderSide(color: AppColors.background)),
             ),
             child: SizedBox(
               width: double.infinity,
@@ -702,7 +703,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFBE74D),
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.black87,
                   elevation: 0,
                   shadowColor: Colors.transparent,
@@ -741,14 +742,14 @@ class ValetBookingDetailSheet extends StatelessWidget {
   Widget _buildSectionHeader({required IconData icon, required String title}) {
     return Row(
       children: [
-        Icon(icon, size: 15, color: const Color(0xFFD97706)),
+        Icon(icon, size: 15, color: AppColors.darkOrange),
         const SizedBox(width: 6),
         Text(
           title,
           style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
-            color: Color(0xFF1E293B),
+            color: AppColors.textPrimary,
             letterSpacing: 0.2,
           ),
         ),
@@ -766,7 +767,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -780,7 +781,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 13, color: const Color(0xFFD97706)),
+              Icon(icon, size: 13, color: AppColors.darkOrange),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
@@ -788,7 +789,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -802,7 +803,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
             style: const TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
+              color: AppColors.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -820,7 +821,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: const Color(0xFFD97706)),
+        Icon(icon, size: 16, color: AppColors.darkOrange),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -830,7 +831,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                 label,
                 style: const TextStyle(
                   fontSize: 11,
-                  color: Color(0xFF64748B),
+                  color: AppColors.hint,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -839,7 +840,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
                 value,
                 style: const TextStyle(
                   fontSize: 12.5,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -858,7 +859,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: 12.5,
-            color: Color(0xFF64748B),
+            color: AppColors.hint,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -866,7 +867,7 @@ class ValetBookingDetailSheet extends StatelessWidget {
           value,
           style: const TextStyle(
             fontSize: 13.5,
-            color: Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.w800,
           ),
         ),

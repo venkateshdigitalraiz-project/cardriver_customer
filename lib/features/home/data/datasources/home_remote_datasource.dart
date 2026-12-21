@@ -53,7 +53,6 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
     final headers = {
       'Content-Type': 'application/json',
-      'Cookie': cookie,
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
@@ -144,7 +143,6 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
     final headers = {
       'Content-Type': 'application/json',
-      'Cookie': cookie,
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
@@ -204,7 +202,6 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
     final headers = {
       'Content-Type': 'application/json',
-      if (cookie.isNotEmpty) 'Cookie': cookie,
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 

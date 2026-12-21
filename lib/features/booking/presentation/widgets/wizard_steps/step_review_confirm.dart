@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../bloc/flow/booking_flow_bloc.dart';
 import '../../bloc/flow/booking_flow_state.dart';
@@ -63,7 +64,7 @@ class StepReviewConfirm extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF1E1E24),
+                        color: AppColors.black,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -130,7 +131,7 @@ class StepReviewConfirm extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF1E1E24),
+                        color: AppColors.black,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(

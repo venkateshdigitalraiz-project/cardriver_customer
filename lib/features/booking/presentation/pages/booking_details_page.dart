@@ -63,9 +63,9 @@ class _BookingDetailsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1E1E24),
+        backgroundColor: AppColors.black,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
@@ -135,7 +135,7 @@ class _BookingDetailsView extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -297,10 +297,10 @@ class _BookingDetailsView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: isRapido ? const Color(0xFFFFFBEB) : const Color(0xFFF1F5F9),
+        color: isRapido ? AppColors.lightOrange : AppColors.background,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isRapido ? const Color(0xFFFCD34D) : const Color(0xFFCBD5E1),
+          color: isRapido ? AppColors.premiumGold : AppColors.border,
           width: 1.2,
         ),
       ),
@@ -309,7 +309,7 @@ class _BookingDetailsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: isRapido ? const Color(0xFFFEF3C7) : Colors.white,
+              color: isRapido ? AppColors.lightOrange : Colors.white,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
@@ -322,7 +322,7 @@ class _BookingDetailsView extends StatelessWidget {
                           : Icons.directions_bus_filled_rounded)),
               size: 20,
               color:
-                  isRapido ? const Color(0xFFD97706) : const Color(0xFF0F172A),
+                  isRapido ? AppColors.darkOrange : AppColors.textPrimary,
             ),
           ),
           const SizedBox(width: 12),
@@ -341,8 +341,8 @@ class _BookingDetailsView extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
                         color: isRapido
-                            ? const Color(0xFFB45309)
-                            : const Color(0xFF64748B),
+                            ? AppColors.darkOrange
+                            : AppColors.hint,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -353,8 +353,8 @@ class _BookingDetailsView extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: isRapido
-                            ? const Color(0xFFD97706).withValues(alpha: 0.15)
-                            : const Color(0xFF0F172A).withValues(alpha: 0.08),
+                            ? AppColors.darkOrange.withValues(alpha: 0.15)
+                            : AppColors.textPrimary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -364,7 +364,7 @@ class _BookingDetailsView extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: isRapido
                               ? const Color(0xFF92400E)
-                              : const Color(0xFF0F172A),
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ),
@@ -378,7 +378,7 @@ class _BookingDetailsView extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: isRapido
                         ? const Color(0xFF78350F)
-                        : const Color(0xFF0F172A),
+                        : AppColors.textPrimary,
                   ),
                 ),
               ],
@@ -397,10 +397,10 @@ class _BookingDetailsView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -412,7 +412,7 @@ class _BookingDetailsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
+              color: AppColors.background,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
               border: Border(bottom: BorderSide(color: Color(0xFFEDF2F7))),
             ),
@@ -424,7 +424,7 @@ class _BookingDetailsView extends StatelessWidget {
                     const Icon(
                       Icons.confirmation_number_outlined,
                       size: 16,
-                      color: Color(0xFF64748B),
+                      color: AppColors.hint,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -432,7 +432,7 @@ class _BookingDetailsView extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -453,7 +453,7 @@ class _BookingDetailsView extends StatelessWidget {
                       child: const Icon(
                         Icons.copy_rounded,
                         size: 14,
-                        color: Color(0xFF94A3B8),
+                        color: AppColors.hint,
                       ),
                     ),
                   ],
@@ -501,7 +501,7 @@ class _BookingDetailsView extends StatelessWidget {
                     const Icon(
                       Icons.calendar_today_rounded,
                       size: 16,
-                      color: Color(0xFF64748B),
+                      color: AppColors.hint,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -512,7 +512,7 @@ class _BookingDetailsView extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ),
@@ -526,20 +526,20 @@ class _BookingDetailsView extends StatelessWidget {
                     _buildPill(
                       icon: Icons.alt_route_rounded,
                       label: booking.displayTripType,
-                      color: const Color(0xFF475569),
-                      bgColor: const Color(0xFFF1F5F9),
+                      color: AppColors.textSecondary,
+                      bgColor: AppColors.background,
                     ),
                     _buildPill(
                       icon: Icons.access_time_rounded,
                       label: '${booking.durationHours} Hours Duration',
-                      color: const Color(0xFF475569),
-                      bgColor: const Color(0xFFF1F5F9),
+                      color: AppColors.textSecondary,
+                      bgColor: AppColors.background,
                     ),
                     _buildPill(
                       icon: Icons.directions_car_rounded,
                       label: booking.displayVehicle,
-                      color: const Color(0xFF475569),
-                      bgColor: const Color(0xFFF1F5F9),
+                      color: AppColors.textSecondary,
+                      bgColor: AppColors.background,
                     ),
                   ],
                 ),
@@ -555,12 +555,12 @@ class _BookingDetailsView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: AppColors.lightOrange,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFFDE68A), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFD97706).withValues(alpha: 0.06),
+            color: AppColors.darkOrange.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -575,13 +575,13 @@ class _BookingDetailsView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
+                    color: AppColors.lightOrange,
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFFCD34D)),
+                    border: Border.all(color: AppColors.premiumGold),
                   ),
                   child: const Icon(
                     Icons.lock_open_rounded,
-                    color: Color(0xFFB45309),
+                    color: AppColors.darkOrange,
                     size: 22,
                   ),
                 ),
@@ -604,7 +604,7 @@ class _BookingDetailsView extends StatelessWidget {
                         'Share with driver at pickup',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFFB45309),
+                          color: AppColors.darkOrange,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -619,7 +619,7 @@ class _BookingDetailsView extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFCD34D), width: 1.5),
+              border: Border.all(color: AppColors.premiumGold, width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -653,10 +653,10 @@ class _BookingDetailsView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -674,7 +674,7 @@ class _BookingDetailsView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],
@@ -742,7 +742,7 @@ class _BookingDetailsView extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                         height: 1.3,
                       ),
                     ),
@@ -838,7 +838,7 @@ class _BookingDetailsView extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                         height: 1.3,
                       ),
                     ),
@@ -874,10 +874,10 @@ class _BookingDetailsView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -895,7 +895,7 @@ class _BookingDetailsView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],
@@ -914,7 +914,7 @@ class _BookingDetailsView extends StatelessWidget {
                 children: [
                   const Icon(
                     Icons.cancel_outlined,
-                    color: Color(0xFFDC2626),
+                    color: AppColors.error,
                     size: 20,
                   ),
                   const SizedBox(width: 10),
@@ -926,7 +926,7 @@ class _BookingDetailsView extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFB91C1C),
+                        color: AppColors.error,
                       ),
                     ),
                   ),
@@ -942,7 +942,7 @@ class _BookingDetailsView extends StatelessWidget {
                   child: const Icon(
                     Icons.person,
                     size: 28,
-                    color: Color(0xFF9E6E00),
+                    color: AppColors.darkOrange,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -958,7 +958,7 @@ class _BookingDetailsView extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -968,7 +968,7 @@ class _BookingDetailsView extends StatelessWidget {
                           const Icon(
                             Icons.verified_rounded,
                             size: 16,
-                            color: Color(0xFF3B82F6),
+                            color: AppColors.info,
                           ),
                         ],
                       ),
@@ -977,7 +977,7 @@ class _BookingDetailsView extends StatelessWidget {
                         'Phone: ${booking.driverMobile}',
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                       ),
                       if (booking.driverRating != null)
@@ -986,7 +986,7 @@ class _BookingDetailsView extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFD97706),
+                            color: AppColors.darkOrange,
                           ),
                         ),
                     ],
@@ -997,7 +997,7 @@ class _BookingDetailsView extends StatelessWidget {
                   icon: const Icon(Icons.phone, size: 16),
                   label: const Text('Call'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
+                    backgroundColor: AppColors.secondary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(
@@ -1015,7 +1015,7 @@ class _BookingDetailsView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
+                color: AppColors.lightOrange,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFFDE68A)),
               ),
@@ -1024,7 +1024,7 @@ class _BookingDetailsView extends StatelessWidget {
                   Icon(
                     Icons.schedule_send_rounded,
                     size: 20,
-                    color: Color(0xFFD97706),
+                    color: AppColors.darkOrange,
                   ),
                   SizedBox(width: 10),
                   Expanded(
@@ -1044,7 +1044,7 @@ class _BookingDetailsView extends StatelessWidget {
                           'A top-rated verified driver partner will be assigned shortly before your pickup time.',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFFB45309),
+                            color: AppColors.darkOrange,
                             height: 1.3,
                           ),
                         ),
@@ -1068,12 +1068,12 @@ class _BookingDetailsView extends StatelessWidget {
         color: isDark ? AppColors.cardDark : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFFFB800).withValues(alpha: 0.5),
+          color: AppColors.primary.withValues(alpha: 0.5),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFFB800).withValues(alpha: 0.12),
+            color: AppColors.primary.withValues(alpha: 0.12),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -1086,12 +1086,12 @@ class _BookingDetailsView extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFB800).withValues(alpha: 0.15),
+                  color: AppColors.primary.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.star_rounded,
-                  color: Color(0xFFFFB800),
+                  color: AppColors.primary,
                   size: 26,
                 ),
               ),
@@ -1105,7 +1105,7 @@ class _BookingDetailsView extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        color: isDark ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -1113,7 +1113,7 @@ class _BookingDetailsView extends StatelessWidget {
                       'How was your ride with ${booking.driverName.isNotEmpty ? booking.driverName : 'your driver'}?',
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        color: isDark ? AppColors.hint : AppColors.hint,
                       ),
                     ),
                   ],
@@ -1129,7 +1129,7 @@ class _BookingDetailsView extends StatelessWidget {
               icon: const Icon(Icons.star_rate_rounded, size: 18),
               label: const Text('Leave a Review'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFFB800),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.black,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
@@ -1150,7 +1150,7 @@ class _BookingDetailsView extends StatelessWidget {
                     'tripInfo': '${booking.bookingMode} • ${booking.serviceType}',
                   },
                 ).then((rated) {
-                  if (rated == true) {
+                  if (rated == true && context.mounted) {
                     context.read<BookingDetailBloc>().add(
                           RefreshBookingDetail(booking.id),
                         );
@@ -1168,21 +1168,21 @@ class _BookingDetailsView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981).withValues(alpha: 0.1),
+        color: AppColors.secondary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFF10B981).withValues(alpha: 0.3),
+          color: AppColors.secondary.withValues(alpha: 0.3),
         ),
       ),
       child: const Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 18),
+          Icon(Icons.check_circle_rounded, color: AppColors.secondary, size: 18),
           SizedBox(width: 8),
           Text(
             'Trip Rated • Thank you for your feedback!',
             style: TextStyle(
-              color: Color(0xFF10B981),
+              color: AppColors.secondary,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -1201,10 +1201,10 @@ class _BookingDetailsView extends StatelessWidget {
   //     decoration: BoxDecoration(
   //       color: Colors.white,
   //       borderRadius: BorderRadius.circular(16),
-  //       border: Border.all(color: const Color(0xFFE2E8F0)),
+  //       border: Border.all(color: AppColors.border),
   //       boxShadow: [
   //         BoxShadow(
-  //           color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+  //           color: AppColors.textPrimary.withValues(alpha: 0.03),
   //           blurRadius: 8,
   //           offset: const Offset(0, 2),
   //         ),
@@ -1226,7 +1226,7 @@ class _BookingDetailsView extends StatelessWidget {
   //               style: TextStyle(
   //                 fontSize: 15,
   //                 fontWeight: FontWeight.w800,
-  //                 color: Color(0xFF0F172A),
+  //                 color: AppColors.textPrimary,
   //               ),
   //             ),
   //           ],
@@ -1257,10 +1257,10 @@ class _BookingDetailsView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1285,7 +1285,7 @@ class _BookingDetailsView extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ],
@@ -1341,7 +1341,7 @@ class _BookingDetailsView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               Text(
@@ -1349,7 +1349,7 @@ class _BookingDetailsView extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],
@@ -1360,14 +1360,14 @@ class _BookingDetailsView extends StatelessWidget {
               const Icon(
                 Icons.payment_rounded,
                 size: 14,
-                color: Color(0xFF64748B),
+                color: AppColors.hint,
               ),
               const SizedBox(width: 6),
               Text(
                 'Payment Mode: ${booking.paymentMethod.toUpperCase()}',
                 style: const TextStyle(
                   fontSize: 11,
-                  color: Color(0xFF64748B),
+                  color: AppColors.hint,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1387,7 +1387,7 @@ class _BookingDetailsView extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1397,7 +1397,7 @@ class _BookingDetailsView extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF334155),
+              color: AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 10),
@@ -1431,7 +1431,7 @@ class _BookingDetailsView extends StatelessWidget {
   //             icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
   //             label: const Text('Call Driver'),
   //             style: ElevatedButton.styleFrom(
-  //               backgroundColor: const Color(0xFF16A34A),
+  //               backgroundColor: AppColors.secondary,
   //               foregroundColor: Colors.white,
   //               padding: const EdgeInsets.symmetric(vertical: 14),
   //               shape: RoundedRectangleBorder(
@@ -1478,8 +1478,8 @@ class _BookingDetailsView extends StatelessWidget {
   //             icon: const Icon(Icons.headset_mic_rounded, size: 18),
   //             label: const Text('Need Help?'),
   //             style: OutlinedButton.styleFrom(
-  //               foregroundColor: const Color(0xFF1E293B),
-  //               side: const BorderSide(color: Color(0xFFCBD5E1)),
+  //               foregroundColor: AppColors.textPrimary,
+  //               side: const BorderSide(color: AppColors.border),
   //               padding: const EdgeInsets.symmetric(vertical: 14),
   //               shape: RoundedRectangleBorder(
   //                 borderRadius: BorderRadius.circular(12),
@@ -1503,7 +1503,7 @@ class _BookingDetailsView extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 13, color: AppColors.hint),
           ),
           Text(
             amount,
@@ -1511,8 +1511,8 @@ class _BookingDetailsView extends StatelessWidget {
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: isDiscount
-                  ? const Color(0xFF16A34A)
-                  : const Color(0xFF1E293B),
+                  ? AppColors.secondary
+                  : AppColors.textPrimary,
             ),
           ),
         ],
@@ -1528,14 +1528,14 @@ class _BookingDetailsView extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 13, color: AppColors.hint),
           ),
           Text(
             value,
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF1E293B),
+              color: AppColors.textPrimary,
             ),
           ),
         ],
@@ -1580,22 +1580,22 @@ class _BookingDetailsView extends StatelessWidget {
       case 'scheduled':
       case 'assigned':
       case 'accepted':
-        return const Color(0xFF2563EB); // Blue
+        return AppColors.info; // Blue
       case 'in_progress':
       case 'in progress':
         return const Color(0xFF0D9488); // Teal
       case 'pending':
-        return const Color(0xFFD97706); // Amber
+        return AppColors.darkOrange; // Amber
       case 'trip_completed':
       case 'completed':
       case 'finished':
-        return const Color(0xFF16A34A); // Green
+        return AppColors.secondary; // Green
       case 'cancelled':
       case 'canceled':
       case 'rejected':
-        return const Color(0xFFDC2626); // Red
+        return AppColors.error; // Red
       default:
-        return const Color(0xFF64748B);
+        return AppColors.hint;
     }
   }
 

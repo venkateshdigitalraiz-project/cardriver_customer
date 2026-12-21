@@ -299,7 +299,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               Text(
                                 'Create Account',
                                 style: AppTypography.titleLarge.copyWith(
-                                  color: const Color(0xFF1A1A1A),
+                                  color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w900,
                                   height: 1.1,
                                 ),

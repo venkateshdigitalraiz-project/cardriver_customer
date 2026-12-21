@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -57,7 +58,7 @@ class _JobPostDetailsView extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Job post deleted successfully'),
-              backgroundColor: Color(0xFF059669),
+              backgroundColor: AppColors.secondary,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -67,7 +68,7 @@ class _JobPostDetailsView extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.errorMessage!),
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: AppColors.error,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -77,14 +78,14 @@ class _JobPostDetailsView extends StatelessWidget {
         final job = state.job;
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: AppColors.background,
           appBar: AppBar(
             backgroundColor: Colors.white,
             elevation: 0,
             leading: IconButton(
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 size: 20,
               ),
               onPressed: () => context.pop(),
@@ -93,7 +94,7 @@ class _JobPostDetailsView extends StatelessWidget {
               'Job Post Details',
               style: AppTypography.titleMedium.copyWith(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 fontSize: 18,
               ),
             ),
@@ -103,7 +104,7 @@ class _JobPostDetailsView extends StatelessWidget {
                 IconButton(
                   icon: const Icon(
                     Icons.delete_outline_rounded,
-                    color: Color(0xFFDC2626),
+                    color: AppColors.error,
                     size: 22,
                   ),
                   tooltip: 'Delete Job',
@@ -114,7 +115,7 @@ class _JobPostDetailsView extends StatelessWidget {
             ],
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
-              child: Container(color: const Color(0xFFE2E8F0), height: 1),
+              child: Container(color: AppColors.border, height: 1),
             ),
           ),
           body: _buildBody(context, state),
@@ -128,7 +129,7 @@ class _JobPostDetailsView extends StatelessWidget {
       return const Center(
         child: CircularProgressIndicator(
           strokeWidth: 2.5,
-          color: Color(0xFF1E3A8A),
+          color: AppColors.info,
         ),
       );
     }
@@ -150,14 +151,14 @@ class _JobPostDetailsView extends StatelessWidget {
                 'Failed to Load Job Details',
                 style: AppTypography.titleMedium.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 state.errorMessage ?? 'Please check your connection and try again.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                style: const TextStyle(color: AppColors.hint, fontSize: 13),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
@@ -167,7 +168,7 @@ class _JobPostDetailsView extends StatelessWidget {
                       );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: AppColors.info,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -186,7 +187,7 @@ class _JobPostDetailsView extends StatelessWidget {
     final statusBgColor = _resolveStatusBgColor(job.status);
 
     return RefreshIndicator(
-      color: const Color(0xFF1E3A8A),
+      color: AppColors.info,
       onRefresh: () async {
         context.read<JobDetailsBloc>().add(
               LoadJobDetailsEvent(jobId: jobId, refresh: true),
@@ -205,7 +206,7 @@ class _JobPostDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -216,7 +217,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.background,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -225,7 +226,7 @@ class _JobPostDetailsView extends StatelessWidget {
                             fontFamily: 'monospace',
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
-                            color: Color(0xFF334155),
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ),
@@ -234,7 +235,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         icon: const Icon(
                           Icons.copy_rounded,
                           size: 15,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                         tooltip: 'Copy Job ID',
                         padding: EdgeInsets.zero,
@@ -298,7 +299,7 @@ class _JobPostDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
@@ -315,7 +316,7 @@ class _JobPostDetailsView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                       height: 1.3,
                     ),
                   ),
@@ -338,7 +339,7 @@ class _JobPostDetailsView extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF15803D),
+                                color: AppColors.secondary,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -348,7 +349,7 @@ class _JobPostDetailsView extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFF166534),
+                                color: AppColors.darkGreen,
                               ),
                             ),
                           ],
@@ -366,7 +367,7 @@ class _JobPostDetailsView extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF1D4ED8),
+                              color: AppColors.info,
                             ),
                           ),
                         ),
@@ -379,7 +380,7 @@ class _JobPostDetailsView extends StatelessWidget {
                       const Icon(
                         Icons.calendar_month_rounded,
                         size: 16,
-                        color: Color(0xFF64748B),
+                        color: AppColors.hint,
                       ),
                       const SizedBox(width: 8),
                       const Text(
@@ -387,7 +388,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
+                          color: AppColors.hint,
                         ),
                       ),
                       Text(
@@ -395,7 +396,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -412,7 +413,7 @@ class _JobPostDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,7 +423,7 @@ class _JobPostDetailsView extends StatelessWidget {
                       Icon(
                         Icons.location_on_rounded,
                         size: 18,
-                        color: Color(0xFF1E3A8A),
+                        color: AppColors.info,
                       ),
                       SizedBox(width: 8),
                       Text(
@@ -430,7 +431,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -443,7 +444,7 @@ class _JobPostDetailsView extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF334155),
+                      color: AppColors.textSecondary,
                       height: 1.4,
                     ),
                   ),
@@ -460,7 +461,7 @@ class _JobPostDetailsView extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,7 +471,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         Icon(
                           Icons.description_rounded,
                           size: 18,
-                          color: Color(0xFF1E3A8A),
+                          color: AppColors.info,
                         ),
                         SizedBox(width: 8),
                         Text(
@@ -478,7 +479,7 @@ class _JobPostDetailsView extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                       ],
@@ -488,7 +489,7 @@ class _JobPostDetailsView extends StatelessWidget {
                       job.description,
                       style: const TextStyle(
                         fontSize: 13.5,
-                        color: Color(0xFF475569),
+                        color: AppColors.textSecondary,
                         height: 1.5,
                         fontWeight: FontWeight.w400,
                       ),
@@ -506,7 +507,7 @@ class _JobPostDetailsView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,7 +517,7 @@ class _JobPostDetailsView extends StatelessWidget {
                       Icon(
                         Icons.verified_rounded,
                         size: 18,
-                        color: Color(0xFF10B981),
+                        color: AppColors.secondary,
                       ),
                       SizedBox(width: 8),
                       Text(
@@ -524,7 +525,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -535,21 +536,21 @@ class _JobPostDetailsView extends StatelessWidget {
                     '₹${job.paymentAmount.toInt()}',
                     highlightValue: true,
                   ),
-                  const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                  const Divider(height: 16, color: AppColors.background),
                   _buildDetailRow(
                     'Payment Status',
                     job.paymentStatus.toUpperCase(),
                     isBadge: true,
                   ),
                   if (job.paymentMethod != null && job.paymentMethod!.isNotEmpty) ...[
-                    const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 16, color: AppColors.background),
                     _buildDetailRow(
                       'Payment Method',
                       job.paymentMethod!.toUpperCase(),
                     ),
                   ],
                   if (job.formattedCreatedAt.isNotEmpty) ...[
-                    const Divider(height: 16, color: Color(0xFFF1F5F9)),
+                    const Divider(height: 16, color: AppColors.background),
                     _buildDetailRow(
                       'Posted On',
                       job.formattedCreatedAt,
@@ -574,18 +575,18 @@ class _JobPostDetailsView extends StatelessWidget {
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFFDC2626),
+                          color: AppColors.error,
                         ),
                       )
                     : const Icon(
                         Icons.delete_outline_rounded,
-                        color: Color(0xFFDC2626),
+                        color: AppColors.error,
                         size: 18,
                       ),
                 label: Text(
                   state.isDeleting ? 'Deleting Job...' : 'Delete Job Post',
                   style: const TextStyle(
-                    color: Color(0xFFDC2626),
+                    color: AppColors.error,
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
@@ -618,7 +619,7 @@ class _JobPostDetailsView extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: 13,
-            color: Color(0xFF64748B),
+            color: AppColors.hint,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -626,7 +627,7 @@ class _JobPostDetailsView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
+              color: AppColors.lightGreen,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: const Color(0xFFA7F3D0)),
             ),
@@ -635,7 +636,7 @@ class _JobPostDetailsView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF047857),
+                color: AppColors.darkGreen,
               ),
             ),
           )
@@ -646,8 +647,8 @@ class _JobPostDetailsView extends StatelessWidget {
               fontSize: 13,
               fontWeight: highlightValue ? FontWeight.w800 : FontWeight.w600,
               color: highlightValue
-                  ? const Color(0xFF059669)
-                  : const Color(0xFF1E293B),
+                  ? AppColors.secondary
+                  : AppColors.textPrimary,
             ),
           ),
       ],
@@ -658,16 +659,16 @@ class _JobPostDetailsView extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'active':
       case 'open':
-        return const Color(0xFF059669);
+        return AppColors.secondary;
       case 'pending':
-        return const Color(0xFFD97706);
+        return AppColors.darkOrange;
       case 'closed':
       case 'completed':
-        return const Color(0xFF64748B);
+        return AppColors.hint;
       case 'cancelled':
-        return const Color(0xFFDC2626);
+        return AppColors.error;
       default:
-        return const Color(0xFF2563EB);
+        return AppColors.info;
     }
   }
 
@@ -675,12 +676,12 @@ class _JobPostDetailsView extends StatelessWidget {
     switch (status.toLowerCase()) {
       case 'active':
       case 'open':
-        return const Color(0xFFECFDF5);
+        return AppColors.lightGreen;
       case 'pending':
-        return const Color(0xFFFFFBEB);
+        return AppColors.lightOrange;
       case 'closed':
       case 'completed':
-        return const Color(0xFFF1F5F9);
+        return AppColors.background;
       case 'cancelled':
         return const Color(0xFFFEF2F2);
       default:
@@ -709,7 +710,7 @@ class _JobPostDetailsView extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.delete_outline_rounded,
-                  color: Color(0xFFDC2626),
+                  color: AppColors.error,
                   size: 22,
                 ),
               ),
@@ -720,7 +721,7 @@ class _JobPostDetailsView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
@@ -743,9 +744,9 @@ class _JobPostDetailsView extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
@@ -755,7 +756,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         fontFamily: 'monospace',
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: Color(0xFF1E3A8A),
+                        color: AppColors.info,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -765,7 +766,7 @@ class _JobPostDetailsView extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 12.5,
-                          color: Color(0xFF334155),
+                          color: AppColors.textSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -779,7 +780,7 @@ class _JobPostDetailsView extends StatelessWidget {
                 'This listing will be permanently removed.',
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: Color(0xFF94A3B8),
+                  color: AppColors.hint,
                 ),
               ),
             ],
@@ -789,7 +790,7 @@ class _JobPostDetailsView extends StatelessWidget {
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF64748B),
+                foregroundColor: AppColors.hint,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               ),
@@ -806,7 +807,7 @@ class _JobPostDetailsView extends StatelessWidget {
                     .add(DeleteJobDetailsEvent(targetJobId));
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: AppColors.error,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding:

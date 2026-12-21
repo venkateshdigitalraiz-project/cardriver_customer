@@ -329,8 +329,9 @@ class _PublishLocationFieldState extends State<PublishLocationField> {
                         ]);
                         final builtShort = buildShortAddress(components);
                         if (builtShort.isNotEmpty) shortAddress = builtShort;
-                        if (shortAddress.isEmpty)
+                        if (shortAddress.isEmpty) {
                           shortAddress = formattedAddress;
+                        }
                       }
                     }
                   } catch (_) {}

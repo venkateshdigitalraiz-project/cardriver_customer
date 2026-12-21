@@ -377,7 +377,7 @@ class _BookingsListState extends State<_BookingsList> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.actionMessage!),
-                backgroundColor: const Color(0xFF16A34A),
+                backgroundColor: AppColors.secondary,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -387,7 +387,7 @@ class _BookingsListState extends State<_BookingsList> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.actionError!),
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: AppColors.error,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -593,7 +593,7 @@ class _BookingsListState extends State<_BookingsList> {
                 ),
               ],
             ),
-            child: Icon(emptyIcon, size: 54, color: const Color(0xFF94A3B8)),
+            child: Icon(emptyIcon, size: 54, color: AppColors.hint),
           ),
           const SizedBox(height: 20),
           Text(
@@ -601,7 +601,7 @@ class _BookingsListState extends State<_BookingsList> {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF1E293B),
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -612,7 +612,7 @@ class _BookingsListState extends State<_BookingsList> {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 13,
-                color: Color(0xFF64748B),
+                color: AppColors.hint,
                 height: 1.4,
               ),
             ),
@@ -788,7 +788,7 @@ class _BookingsListState extends State<_BookingsList> {
                               color:
                                   booking.status.toLowerCase().trim() ==
                                       'pending'
-                                  ? const Color(0xFFDC2626)
+                                  ? AppColors.error
                                   : statusColor,
                             ),
                             const SizedBox(width: 5),
@@ -800,7 +800,7 @@ class _BookingsListState extends State<_BookingsList> {
                                 color:
                                     booking.status.toLowerCase().trim() ==
                                         'pending'
-                                    ? const Color(0xFFDC2626)
+                                    ? AppColors.error
                                     : statusColor,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -834,7 +834,7 @@ class _BookingsListState extends State<_BookingsList> {
                                   const Icon(
                                     Icons.calendar_today_rounded,
                                     size: 14,
-                                    color: Color(0xFF64748B),
+                                    color: AppColors.hint,
                                   ),
                                   const SizedBox(width: 6),
                                   Flexible(
@@ -845,7 +845,7 @@ class _BookingsListState extends State<_BookingsList> {
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF0F172A),
+                                        color: AppColors.textPrimary,
                                       ),
                                     ),
                                   ),
@@ -861,23 +861,23 @@ class _BookingsListState extends State<_BookingsList> {
                                         ? Icons.explore_outlined
                                         : Icons.near_me_outlined,
                                     label: displayTripType,
-                                    color: const Color(0xFF475569),
-                                    bgColor: const Color(0xFFF1F5F9),
+                                    color: AppColors.textSecondary,
+                                    bgColor: AppColors.background,
                                   ),
                                   _buildTagChip(
                                     icon: Icons.access_time_rounded,
                                     label:
                                         '${booking.duration} ${isOutstation ? 'Days' : 'Hrs'}',
-                                    color: const Color(0xFF475569),
-                                    bgColor: const Color(0xFFF1F5F9),
+                                    color: AppColors.textSecondary,
+                                    bgColor: AppColors.background,
                                   ),
                                   if (booking.driverVehicle.isNotEmpty &&
                                       booking.driverVehicle != 'DriveU Classic')
                                     _buildTagChip(
                                       icon: Icons.directions_car_rounded,
                                       label: booking.driverVehicle,
-                                      color: const Color(0xFF475569),
-                                      bgColor: const Color(0xFFF1F5F9),
+                                      color: AppColors.textSecondary,
+                                      bgColor: AppColors.background,
                                     ),
                                 ],
                               ),
@@ -898,10 +898,10 @@ class _BookingsListState extends State<_BookingsList> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFFBEB),
+                              color: AppColors.lightOrange,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFFCD34D),
+                                color: AppColors.premiumGold,
                                 width: 1.5,
                               ),
                             ),
@@ -914,7 +914,7 @@ class _BookingsListState extends State<_BookingsList> {
                                     Icon(
                                       Icons.lock_outline_rounded,
                                       size: 11,
-                                      color: Color(0xFFB45309),
+                                      color: AppColors.darkOrange,
                                     ),
                                     SizedBox(width: 2),
                                     Text(
@@ -922,7 +922,7 @@ class _BookingsListState extends State<_BookingsList> {
                                       style: TextStyle(
                                         fontSize: 9,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFFB45309),
+                                        color: AppColors.darkOrange,
                                         letterSpacing: 0.5,
                                       ),
                                     ),
@@ -975,9 +975,9 @@ class _BookingsListState extends State<_BookingsList> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppColors.background,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -993,7 +993,7 @@ class _BookingsListState extends State<_BookingsList> {
                                     booking.paymentStatus.toLowerCase() ==
                                         'paid'
                                     ? Colors.green.shade700
-                                    : const Color(0xFF64748B),
+                                    : AppColors.hint,
                               ),
                               const SizedBox(width: 8),
                               Column(
@@ -1011,14 +1011,14 @@ class _BookingsListState extends State<_BookingsList> {
                                           booking.paymentStatus.toLowerCase() ==
                                               'paid'
                                           ? Colors.green.shade700
-                                          : const Color(0xFF64748B),
+                                          : AppColors.hint,
                                     ),
                                   ),
                                   const Text(
                                     'Total Estimated Fare',
                                     style: TextStyle(
                                       fontSize: 10,
-                                      color: Color(0xFF94A3B8),
+                                      color: AppColors.hint,
                                     ),
                                   ),
                                 ],
@@ -1030,7 +1030,7 @@ class _BookingsListState extends State<_BookingsList> {
                             style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ],
@@ -1038,7 +1038,7 @@ class _BookingsListState extends State<_BookingsList> {
                     ),
 
                     const SizedBox(height: 14),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                    const Divider(height: 1, color: AppColors.border),
                     const SizedBox(height: 12),
 
                     // Driver Section (Assigned vs Assigning Soon vs Completed/Cancelled)
@@ -1080,9 +1080,9 @@ class _BookingsListState extends State<_BookingsList> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEF2F6)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1148,7 +1148,7 @@ class _BookingsListState extends State<_BookingsList> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary,
                         height: 1.3,
                       ),
                       maxLines: 2,
@@ -1237,8 +1237,8 @@ class _BookingsListState extends State<_BookingsList> {
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: hasDrop
-                            ? const Color(0xFF1E293B)
-                            : const Color(0xFF64748B),
+                            ? AppColors.textPrimary
+                            : AppColors.hint,
                         fontStyle: hasDrop
                             ? FontStyle.normal
                             : FontStyle.italic,
@@ -1274,7 +1274,7 @@ class _BookingsListState extends State<_BookingsList> {
         ),
         child: const Row(
           children: [
-            Icon(Icons.cancel_outlined, size: 16, color: Color(0xFFDC2626)),
+            Icon(Icons.cancel_outlined, size: 16, color: AppColors.error),
             SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -1282,7 +1282,7 @@ class _BookingsListState extends State<_BookingsList> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFFB91C1C),
+                  color: AppColors.error,
                 ),
               ),
             ),
@@ -1304,7 +1304,7 @@ class _BookingsListState extends State<_BookingsList> {
             const Icon(
               Icons.check_circle_outline_rounded,
               size: 16,
-              color: Color(0xFF16A34A),
+              color: AppColors.secondary,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -1315,7 +1315,7 @@ class _BookingsListState extends State<_BookingsList> {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF15803D),
+                  color: AppColors.secondary,
                 ),
               ),
             ),
@@ -1330,7 +1330,7 @@ class _BookingsListState extends State<_BookingsList> {
           CircleAvatar(
             radius: 19,
             backgroundColor: AppColors.primary.withValues(alpha: 0.2),
-            child: const Icon(Icons.person, size: 22, color: Color(0xFF9E6E00)),
+            child: const Icon(Icons.person, size: 22, color: AppColors.darkOrange),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1345,7 +1345,7 @@ class _BookingsListState extends State<_BookingsList> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1355,7 +1355,7 @@ class _BookingsListState extends State<_BookingsList> {
                     const Icon(
                       Icons.verified_rounded,
                       size: 14,
-                      color: Color(0xFF3B82F6),
+                      color: AppColors.info,
                     ),
                   ],
                 ),
@@ -1363,7 +1363,7 @@ class _BookingsListState extends State<_BookingsList> {
                   'Driver Partner • ${booking.driverMobile}',
                   style: const TextStyle(
                     fontSize: 11,
-                    color: Color(0xFF64748B),
+                    color: AppColors.hint,
                   ),
                 ),
               ],
@@ -1372,7 +1372,7 @@ class _BookingsListState extends State<_BookingsList> {
           IconButton(
             icon: const Icon(Icons.phone, color: Colors.white, size: 18),
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFF16A34A),
+              backgroundColor: AppColors.secondary,
               padding: const EdgeInsets.all(8),
               minimumSize: const Size(36, 36),
             ),
@@ -1387,13 +1387,13 @@ class _BookingsListState extends State<_BookingsList> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: AppColors.lightOrange,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFFFDE68A)),
       ),
       child: const Row(
         children: [
-          Icon(Icons.schedule_send_rounded, size: 16, color: Color(0xFFD97706)),
+          Icon(Icons.schedule_send_rounded, size: 16, color: AppColors.darkOrange),
           SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -1409,7 +1409,7 @@ class _BookingsListState extends State<_BookingsList> {
                 ),
                 Text(
                   'Driver contact & vehicle details will appear before pickup.',
-                  style: TextStyle(fontSize: 10, color: Color(0xFFB45309)),
+                  style: TextStyle(fontSize: 10, color: AppColors.darkOrange),
                 ),
               ],
             ),
@@ -1425,8 +1425,8 @@ class _BookingsListState extends State<_BookingsList> {
       icon: const Icon(Icons.info_outline_rounded, size: 15),
       label: const Text('View Details'),
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF1E293B),
-        side: const BorderSide(color: Color(0xFFCBD5E1)),
+        foregroundColor: AppColors.textPrimary,
+        side: const BorderSide(color: AppColors.border),
         padding: const EdgeInsets.symmetric(vertical: 9),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
@@ -1483,7 +1483,7 @@ class _BookingsListState extends State<_BookingsList> {
               icon: const Icon(Icons.cancel_outlined, size: 15),
               label: const Text('Cancel'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFDC2626),
+                foregroundColor: AppColors.error,
                 side: const BorderSide(color: Color(0xFFFCA5A5)),
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 shape: RoundedRectangleBorder(
@@ -1602,10 +1602,10 @@ class _BookingsListState extends State<_BookingsList> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isRapido ? const Color(0xFFFFFBEB) : const Color(0xFFF1F5F9),
+        color: isRapido ? AppColors.lightOrange : AppColors.background,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isRapido ? const Color(0xFFFCD34D) : const Color(0xFFCBD5E1),
+          color: isRapido ? AppColors.premiumGold : AppColors.border,
           width: 1.2,
         ),
       ),
@@ -1614,7 +1614,7 @@ class _BookingsListState extends State<_BookingsList> {
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              color: isRapido ? const Color(0xFFFEF3C7) : Colors.white,
+              color: isRapido ? AppColors.lightOrange : Colors.white,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -1627,8 +1627,8 @@ class _BookingsListState extends State<_BookingsList> {
                               : Icons.directions_bus_filled_rounded)),
               size: 18,
               color: isRapido
-                  ? const Color(0xFFD97706)
-                  : const Color(0xFF0F172A),
+                  ? AppColors.darkOrange
+                  : AppColors.textPrimary,
             ),
           ),
           const SizedBox(width: 10),
@@ -1647,8 +1647,8 @@ class _BookingsListState extends State<_BookingsList> {
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
                         color: isRapido
-                            ? const Color(0xFFB45309)
-                            : const Color(0xFF64748B),
+                            ? AppColors.darkOrange
+                            : AppColors.hint,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -1659,8 +1659,8 @@ class _BookingsListState extends State<_BookingsList> {
                       ),
                       decoration: BoxDecoration(
                         color: isRapido
-                            ? const Color(0xFFD97706).withValues(alpha: 0.15)
-                            : const Color(0xFF0F172A).withValues(alpha: 0.08),
+                            ? AppColors.darkOrange.withValues(alpha: 0.15)
+                            : AppColors.textPrimary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -1670,7 +1670,7 @@ class _BookingsListState extends State<_BookingsList> {
                           fontWeight: FontWeight.w700,
                           color: isRapido
                               ? const Color(0xFF92400E)
-                              : const Color(0xFF0F172A),
+                              : AppColors.textPrimary,
                         ),
                       ),
                     ),
@@ -1684,7 +1684,7 @@ class _BookingsListState extends State<_BookingsList> {
                     fontWeight: FontWeight.w700,
                     color: isRapido
                         ? const Color(0xFF78350F)
-                        : const Color(0xFF0F172A),
+                        : AppColors.textPrimary,
                   ),
                 ),
               ],
@@ -1703,7 +1703,7 @@ class _BookingsListState extends State<_BookingsList> {
       case 'assigned':
       case 'driver_assigned':
       case 'accepted':
-        return const [Color(0xFF1E3A8A), Color(0xFF2563EB)];
+        return const [AppColors.info, AppColors.info];
       case 'reached':
       case 'driver_arrived':
       case 'arrived':
@@ -1714,17 +1714,17 @@ class _BookingsListState extends State<_BookingsList> {
       case 'started':
         return const [Color(0xFF115E59), Color(0xFF0D9488)];
       case 'pending':
-        return const [Color(0xFFB45309), Color(0xFFD97706)];
+        return const [AppColors.darkOrange, AppColors.darkOrange];
       case 'trip_completed':
       case 'completed':
       case 'finished':
-        return const [Color(0xFF065F46), Color(0xFF10B981)];
+        return const [AppColors.darkGreen, AppColors.secondary];
       case 'cancelled':
       case 'canceled':
       case 'rejected':
-        return const [Color(0xFF991B1B), Color(0xFFDC2626)];
+        return const [Color(0xFF991B1B), AppColors.error];
       default:
-        return const [Color(0xFF334155), Color(0xFF64748B)];
+        return const [AppColors.textSecondary, AppColors.hint];
     }
   }
 
@@ -1736,7 +1736,7 @@ class _BookingsListState extends State<_BookingsList> {
       case 'assigned':
       case 'driver_assigned':
       case 'accepted':
-        return const Color(0xFF2563EB); // Modern Blue
+        return AppColors.info; // Modern Blue
       case 'reached':
       case 'driver_arrived':
       case 'arrived':
@@ -1747,17 +1747,17 @@ class _BookingsListState extends State<_BookingsList> {
       case 'started':
         return const Color(0xFF0D9488); // Teal
       case 'pending':
-        return const Color(0xFFD97706); // Amber
+        return AppColors.darkOrange; // Amber
       case 'trip_completed':
       case 'completed':
       case 'finished':
-        return const Color(0xFF16A34A); // Emerald Green
+        return AppColors.secondary; // Emerald Green
       case 'cancelled':
       case 'canceled':
       case 'rejected':
-        return const Color(0xFFDC2626); // Rose Red
+        return AppColors.error; // Rose Red
       default:
-        return const Color(0xFF64748B); // Slate
+        return AppColors.hint; // Slate
     }
   }
 
@@ -1883,7 +1883,7 @@ class _CancelBookingDialogState extends State<_CancelBookingDialog> {
       ),
       title: const Row(
         children: [
-          Icon(Icons.cancel_rounded, color: Color(0xFFDC2626)),
+          Icon(Icons.cancel_rounded, color: AppColors.error),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1956,12 +1956,12 @@ class _CancelBookingDialogState extends State<_CancelBookingDialog> {
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFDC2626)),
+                borderSide: const BorderSide(color: AppColors.error),
               ),
               focusedErrorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
+                  color: AppColors.error,
                   width: 1.4,
                 ),
               ),
@@ -1992,7 +1992,7 @@ class _CancelBookingDialogState extends State<_CancelBookingDialog> {
             Navigator.of(context).pop(text);
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: AppColors.error,
             foregroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(

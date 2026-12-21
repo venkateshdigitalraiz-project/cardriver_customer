@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cardriver_customer/features/booking/domain/usecases/submit_booking_usecase.dart';
 import 'package:cardriver_customer/features/booking/domain/usecases/get_charges_usecase.dart';
 import 'package:cardriver_customer/features/booking/domain/usecases/calculate_fare_usecase.dart';
@@ -18,6 +19,7 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
   final SubmitBookingUseCase submitBookingUseCase;
   final GetChargesUseCase getChargesUseCase;
   final CalculateFareUseCase calculateFareUseCase;
+  StreamSubscription<ChargesEntity>? _chargesChangedSubscription;
 
   BookingFlowBloc({
     required this.submitBookingUseCase,
@@ -30,6 +32,7 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
     on<UpdateScheduleEvent>(_onUpdateSchedule);
     on<UpdateDurationEvent>(_onUpdateDuration);
     on<FetchChargesEvent>(_onFetchCharges);
+    on<ChargesUpdatedFromCacheEvent>(_onChargesUpdatedFromCache);
     on<SubmitBookingEvent>(_onSubmitBooking);
     on<UpdateTripTypeEvent>(_onUpdateTripType);
     on<ClearLocationEvent>(_onClearLocation);
@@ -40,6 +43,20 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
     on<ToggleOutstationRoundTripNoteEvent>(_onToggleOutstationRoundTripNote);
     on<UpdateStopoversEvent>(_onUpdateStopovers);
     on<UpdatePaymentMethodEvent>(_onUpdatePaymentMethod);
+
+    _chargesChangedSubscription = ChargesCache.instance.onChargesChanged.listen(
+      (charges) {
+        if (!isClosed) {
+          add(ChargesUpdatedFromCacheEvent(charges));
+        }
+      },
+    );
+  }
+
+  @override
+  Future<void> close() {
+    _chargesChangedSubscription?.cancel();
+    return super.close();
   }
 
   BookingFareResult _calculateFare({
@@ -311,7 +328,9 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
   ) async {
     emit(state.copyWith(isLoadingCharges: true));
     try {
-      final charges = await getChargesUseCase();
+      final charges = await getChargesUseCase(
+        forceRefresh: event.forceRefresh,
+      );
       final fareResult = _calculateFare(
         request: state.request,
         charges: charges,
@@ -343,6 +362,30 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
         ),
       );
     }
+  }
+
+  void _onChargesUpdatedFromCache(
+    ChargesUpdatedFromCacheEvent event,
+    Emitter<BookingFlowState> emit,
+  ) {
+    final charges = event.charges is ChargesEntity
+        ? event.charges as ChargesEntity
+        : ChargesCache.instance.charges;
+    if (charges == null) return;
+
+    final fareResult = _calculateFare(
+      request: state.request,
+      charges: charges,
+    );
+    emit(
+      state.copyWith(
+        request: state.request.copyWith(
+          estimatedFare: fareResult.customerFare,
+        ),
+        driverEarnings: fareResult.driverEarnings,
+        charges: charges,
+      ),
+    );
   }
 
   Future<void> _onSubmitBooking(
@@ -451,13 +494,15 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
               : 'cash';
 
       final activeCharges = state.charges ?? ChargesCache.instance.charges;
+      final fareCalc = _calculateFare(
+        request: request,
+        charges: activeCharges,
+      );
       final double baseAmount =
           (request.estimatedFare != null && request.estimatedFare! > 0)
               ? request.estimatedFare!
-              : _calculateFare(
-                  request: request,
-                  charges: activeCharges,
-                ).customerFare;
+              : fareCalc.customerFare;
+      final double driverFee = fareCalc.driverEarnings;
       final taxConfig = activeCharges?.chargesLimits.taxConfig;
       final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? true;
       final double gstPct = gstEnabled
@@ -484,6 +529,10 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
         "tripType": tripType,
         "paymentMethod": apiPaymentMethod,
         if (baseAmount > 0) "baseAmount": baseAmount.round(),
+        if (driverFee > 0) "driverFee": driverFee.round(),
+        if (taxAmount > 0) "taxAmount": double.parse(taxAmount.toStringAsFixed(2)),
+        if (discountAmount > 0)
+          "discountAmount": double.parse(discountAmount.toStringAsFixed(2)),
         if (totalAmount > 0) "totalAmount": totalAmount.round(),
         "scheduledStartTime": scheduledStartTimeUtc,
         if (isOutstation) ...{
@@ -528,6 +577,7 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
               .map((stopover) => StopoverModel.fromEntity(stopover).toApiJson())
               .toList(),
         "vehicleType": request.vehicleCategory.toLowerCase(),
+        "transmission": request.transmission.toLowerCase(),
         if (request.driverReturnOption != null &&
             request.driverReturnOption!.isNotEmpty)
           "driverReturnOption": request.driverReturnOption
