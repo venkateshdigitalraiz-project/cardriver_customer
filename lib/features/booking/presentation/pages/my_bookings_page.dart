@@ -146,7 +146,30 @@ class _MyBookingsPageViewState extends State<_MyBookingsPageView> {
           search: '',
         ),
       );
-      //   showTripCompletedReviewSheet(context, data);
+      if (data.bookingId.isNotEmpty) {
+        context
+            .pushNamed<bool>(
+              AppRouteNames.rateTrip,
+              extra: {
+                'bookingId': data.bookingId,
+                'driverName': data.driverName ?? '',
+                'totalAmount': data.totalAmount,
+              },
+            )
+            .then((rated) {
+              if (rated == true && mounted) {
+                context.read<MyBookingsBloc>().add(
+                  RefreshMyBookings(
+                    limit: 5,
+                    status: _currentTab.apiStatus,
+                    startDate: '',
+                    endDate: '',
+                    search: '',
+                  ),
+                );
+              }
+            });
+      }
     });
     _bookingStatusSub = CustomerSocketService().onBookingStatusUpdated.listen((
       data,

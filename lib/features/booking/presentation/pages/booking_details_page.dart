@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ import '../bloc/booking_detail/booking_detail_state.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/socket_service.dart';
 
 class BookingDetailsPage extends StatelessWidget {
   final String bookingId;
@@ -55,10 +57,104 @@ class BookingDetailsPage extends StatelessWidget {
   }
 }
 
-class _BookingDetailsView extends StatelessWidget {
+class _BookingDetailsView extends StatefulWidget {
   final String bookingId;
 
   const _BookingDetailsView({required this.bookingId});
+
+  @override
+  State<_BookingDetailsView> createState() => _BookingDetailsViewState();
+}
+
+class _BookingDetailsViewState extends State<_BookingDetailsView> {
+  StreamSubscription<TripCompletedSocketData>? _tripCompletedSub;
+  StreamSubscription<BookingStatusUpdatedSocketData>? _bookingStatusSub;
+  bool _hasShownReview = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final socket = CustomerSocketService();
+    _tripCompletedSub = socket.onTripCompleted.listen((data) {
+      if (!mounted) return;
+      if (data.bookingId.isNotEmpty && data.bookingId != widget.bookingId) {
+        return;
+      }
+      context.read<BookingDetailBloc>().add(
+        RefreshBookingDetail(widget.bookingId),
+      );
+      _openRateTripPage(
+        bookingId: data.bookingId.isNotEmpty ? data.bookingId : widget.bookingId,
+        driverName: data.driverName ?? '',
+        totalAmount: data.totalAmount,
+      );
+    });
+
+    _bookingStatusSub = socket.onBookingStatusUpdated.listen((data) {
+      if (!mounted) return;
+      if (data.bookingId.isNotEmpty && data.bookingId != widget.bookingId) {
+        return;
+      }
+      context.read<BookingDetailBloc>().add(
+        RefreshBookingDetail(widget.bookingId),
+      );
+      final status = data.bookingStatus.toLowerCase();
+      if (status == 'completed' || status == 'trip_completed') {
+        _openRateTripPage(
+          bookingId: widget.bookingId,
+          totalAmount: data.totalAmount,
+        );
+      }
+    });
+  }
+
+  void _openRateTripPage({
+    required String bookingId,
+    String driverName = '',
+    num? totalAmount,
+  }) {
+    if (_hasShownReview || bookingId.isEmpty || !mounted) return;
+    _hasShownReview = true;
+
+    String resolvedDriverName = driverName;
+    String vehicleInfo = '';
+    String tripInfo = '';
+    final blocState = context.read<BookingDetailBloc>().state;
+    if (blocState is BookingDetailLoaded) {
+      final booking = blocState.booking;
+      if (resolvedDriverName.isEmpty) {
+        resolvedDriverName = booking.driverName;
+      }
+      vehicleInfo = booking.driverVehicle;
+      tripInfo = '${booking.bookingMode} • ${booking.serviceType}';
+    }
+
+    context
+        .pushNamed<bool>(
+          AppRouteNames.rateTrip,
+          extra: {
+            'bookingId': bookingId,
+            'driverName': resolvedDriverName,
+            'vehicleInfo': vehicleInfo,
+            'tripInfo': tripInfo,
+            if (totalAmount != null) 'totalAmount': totalAmount,
+          },
+        )
+        .then((rated) {
+          if (rated == true && mounted) {
+            context.read<BookingDetailBloc>().add(
+              RefreshBookingDetail(widget.bookingId),
+            );
+          }
+        });
+  }
+
+  @override
+  void dispose() {
+    _tripCompletedSub?.cancel();
+    _bookingStatusSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +186,7 @@ class _BookingDetailsView extends StatelessWidget {
             tooltip: 'Refresh',
             onPressed: () {
               context.read<BookingDetailBloc>().add(
-                RefreshBookingDetail(bookingId),
+                RefreshBookingDetail(widget.bookingId),
               );
             },
           ),
@@ -152,7 +248,7 @@ class _BookingDetailsView extends StatelessWidget {
                     ElevatedButton.icon(
                       onPressed: () {
                         context.read<BookingDetailBloc>().add(
-                          FetchBookingDetail(bookingId),
+                          FetchBookingDetail(widget.bookingId),
                         );
                       },
                       icon: const Icon(Icons.refresh, size: 18),
@@ -177,7 +273,7 @@ class _BookingDetailsView extends StatelessWidget {
               color: AppColors.primary,
               onRefresh: () async {
                 context.read<BookingDetailBloc>().add(
-                  RefreshBookingDetail(bookingId),
+                  RefreshBookingDetail(widget.bookingId),
                 );
               },
               child: SingleChildScrollView(

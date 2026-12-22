@@ -15,6 +15,7 @@ import '../../features/booking/presentation/pages/booking_confirmed_screen.dart'
 import '../../features/booking/presentation/pages/booking_details_page.dart';
 import '../../features/booking/presentation/pages/booking_wizard_screen.dart';
 import '../../features/booking/presentation/pages/my_bookings_page.dart';
+import '../../features/booking/presentation/pages/rate_trip_page.dart';
 import '../../features/drivers/domain/entities/driver_search_type.dart';
 import '../../features/drivers/presentation/pages/driver_list_screen.dart';
 import '../../features/jobs/domain/entities/user_job_entity.dart';
@@ -250,6 +251,23 @@ class AppRouter {
                 state.uri.queryParameters['id'] ??
                 '';
             return BookingDetailsPage(bookingId: bookingId);
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.rateTrip,
+          name: AppRouteNames.rateTrip,
+          builder: (context, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            return RateTripPage(
+              bookingId:
+                  extra?['bookingId']?.toString() ??
+                  state.uri.queryParameters['bookingId'] ??
+                  '',
+              driverName: extra?['driverName']?.toString() ?? '',
+              vehicleInfo: extra?['vehicleInfo']?.toString() ?? '',
+              tripInfo: extra?['tripInfo']?.toString() ?? '',
+              totalAmount: extra?['totalAmount'] as num?,
+            );
           },
         ),
 

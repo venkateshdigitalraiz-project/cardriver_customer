@@ -13,16 +13,41 @@ class StepDuration extends StatelessWidget {
     return BlocBuilder<BookingFlowBloc, BookingFlowState>(
       builder: (context, state) {
         final isOutstation = state.request.isOutstation;
-        
+
         final List<int> durations;
         if (isOutstation) {
           durations = [1, 2, 3, 4, 5, 6]; // Days for outstation
         } else if (state.request.tripType.toLowerCase().contains('round')) {
-          durations = [4, 5, 6, 8, 10, 12, 14, 16, 18, 20]; // Hours for local round trip (starts from 4 hrs)
+          durations = [
+            4,
+            5,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+          ]; // Hours for local round trip (starts from 4 hrs)
         } else {
-          durations = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20]; // Hours for local one way (starts from 3 hrs)
+          durations = [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+          ]; // Hours for local one way (starts from 3 hrs)
         }
-            
+
         final selectedHours = state.request.durationHours;
 
         return Padding(
@@ -54,7 +79,7 @@ class StepDuration extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              
+
               // Horizontally Scrollable Duration Chips
               SizedBox(
                 height: 60,
@@ -67,15 +92,17 @@ class StepDuration extends StatelessWidget {
 
                     return GestureDetector(
                       onTap: () {
-                        context
-                            .read<BookingFlowBloc>()
-                            .add(UpdateDurationEvent(hours));
+                        context.read<BookingFlowBloc>().add(
+                          UpdateDurationEvent(hours),
+                        );
                       },
                       child: Container(
                         width: 56,
                         margin: const EdgeInsets.only(right: 8),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.green.shade50 : Colors.white,
+                          color: isSelected
+                              ? Colors.green.shade50
+                              : Colors.white,
                           border: Border.all(
                             color: isSelected
                                 ? Colors.green
@@ -90,17 +117,25 @@ class StepDuration extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    isOutstation ? '$hours' : (hours >= 24 ? '${hours ~/ 24}' : '$hours'),
+                                    isOutstation
+                                        ? '$hours'
+                                        : (hours >= 24
+                                              ? '${hours ~/ 24}'
+                                              : '$hours'),
                                     style: TextStyle(
                                       color: Colors.black87,
-                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                                      fontWeight: isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.w600,
                                       fontSize: 16,
                                     ),
                                   ),
                                   Text(
                                     isOutstation
                                         ? (hours > 1 ? 'Days' : 'Day')
-                                        : (hours >= 24 ? (hours > 24 ? 'Days' : 'Day') : (hours > 1 ? 'Hrs' : 'Hr')),
+                                        : (hours >= 24
+                                              ? (hours > 24 ? 'Days' : 'Day')
+                                              : (hours > 1 ? 'Hrs' : 'Hr')),
                                     style: const TextStyle(
                                       color: Colors.black54,
                                       fontSize: 12,
