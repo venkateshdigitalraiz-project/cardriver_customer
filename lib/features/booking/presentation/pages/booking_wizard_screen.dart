@@ -29,9 +29,87 @@ class BookingWizardScreen extends StatefulWidget {
 
 class _BookingWizardScreenState extends State<BookingWizardScreen> {
   bool _isSubmitting = false;
+  bool _awaitingOnlineBookingSubmit = false;
+  String? _lastRazorpayPaymentId;
   DateTime? _lastSubmitTime;
   String? _pendingBookingId;
   BookingRequestEntity? _pendingBookingRequest;
+
+  void _showBookingFailedAfterPaymentDialog(
+    BuildContext context, {
+    required String errorMessage,
+    required String paymentId,
+  }) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Booking Confirmation Failed',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your Razorpay payment succeeded, but confirming the booking failed:\n\n$errorMessage',
+              style: const TextStyle(fontSize: 13.5, height: 1.4),
+            ),
+            if (paymentId.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Payment ID: $paymentId',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _awaitingOnlineBookingSubmit = false;
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              setState(() {
+                _isSubmitting = true;
+              });
+              context.read<BookingFlowBloc>().add(SubmitBookingEvent());
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.black,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry Booking'),
+          ),
+        ],
+      ),
+    );
+  }
 
   double _calculateDistanceKm(
     double lat1,
@@ -138,32 +216,44 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, paymentState) {
           if (paymentState.status == BookingPaymentStatus.success) {
-            if (_isSubmitting) {
-              setState(() {
-                _isSubmitting = false;
-              });
-            }
+            _lastRazorpayPaymentId = paymentState.paymentId;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
                   paymentState.paymentId != null &&
                           paymentState.paymentId!.isNotEmpty
-                      ? 'Payment successful (${paymentState.paymentId})'
-                      : 'Payment successful',
+                      ? 'Payment successful (${paymentState.paymentId}). Confirming booking...'
+                      : 'Payment successful. Confirming booking...',
                 ),
                 backgroundColor: Colors.green.shade700,
                 behavior: SnackBarBehavior.floating,
               ),
             );
-            final bookingState = context.read<BookingFlowBloc>().state;
-            context.go(
-              AppRoutes.bookingConfirmed,
-              extra: {
-                'request': _pendingBookingRequest ?? bookingState.request,
-                'bookingId': _pendingBookingId ?? paymentState.bookingId,
-              },
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
             );
+            if (_awaitingOnlineBookingSubmit) {
+              setState(() {
+                _isSubmitting = true;
+              });
+              context.read<BookingFlowBloc>().add(SubmitBookingEvent());
+            } else {
+              if (_isSubmitting) {
+                setState(() {
+                  _isSubmitting = false;
+                });
+              }
+              final bookingState = context.read<BookingFlowBloc>().state;
+              context.go(
+                AppRoutes.bookingConfirmed,
+                extra: {
+                  'request': _pendingBookingRequest ?? bookingState.request,
+                  'bookingId': _pendingBookingId ?? paymentState.bookingId,
+                },
+              );
+            }
           } else if (paymentState.status == BookingPaymentStatus.failure) {
+            _awaitingOnlineBookingSubmit = false;
             if (_isSubmitting) {
               setState(() {
                 _isSubmitting = false;
@@ -178,6 +268,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                 behavior: SnackBarBehavior.floating,
               ),
             );
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
+            );
           }
         },
         child: BlocConsumer<BookingFlowBloc, BookingFlowState>(
@@ -188,6 +281,14 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                 setState(() {
                   _isSubmitting = false;
                 });
+              }
+              if (_awaitingOnlineBookingSubmit) {
+                _showBookingFailedAfterPaymentDialog(
+                  context,
+                  errorMessage:
+                      state.errorMessage ?? 'Unable to confirm booking.',
+                  paymentId: _lastRazorpayPaymentId ?? '',
+                );
               }
             }
 
@@ -204,48 +305,8 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
 
               _pendingBookingId = bookingId;
               _pendingBookingRequest = state.request;
-
-              final bool isRazorpaySelected =
-                  state.request.paymentMethod == 'razorpay';
-              final paymentConfig =
-                  (state.charges ?? ChargesCache.instance.charges)
-                      ?.paymentConfig;
-              final double payableAmount = _computePayableAmount(state);
-
-              if (isRazorpaySelected && payableAmount > 0) {
-                if (paymentConfig != null &&
-                    paymentConfig.isEnabled &&
-                    paymentConfig.provider.toLowerCase() == 'razorpay' &&
-                    paymentConfig.keyId.trim().isNotEmpty) {
-                  context.read<BookingPaymentBloc>().add(
-                    StartRazorpayPaymentEvent(
-                      keyId: paymentConfig.keyId,
-                      amountInInr: payableAmount,
-                      currency: paymentConfig.currency,
-                      bookingId: bookingId ?? '',
-                      description: bookingId != null && bookingId.isNotEmpty
-                          ? 'Booking #$bookingId'
-                          : 'Driver Booking Payment',
-                    ),
-                  );
-                  return;
-                }
-                if (_isSubmitting) {
-                  setState(() {
-                    _isSubmitting = false;
-                  });
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Text(
-                      'Razorpay is not configured on this server (/api/common/charges).',
-                    ),
-                    backgroundColor: Colors.red.shade600,
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-                return;
-              }
+              _awaitingOnlineBookingSubmit = false;
+              _lastRazorpayPaymentId = null;
 
               if (_isSubmitting) {
                 setState(() {
@@ -917,8 +978,55 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                           UpdatePaymentMethodEvent(selectedMethod),
                         );
                         Navigator.of(sheetContext).pop();
+
+                        if (selectedMethod == 'razorpay') {
+                          final currentState = bookingBloc.state;
+                          final paymentConfig =
+                              (currentState.charges ??
+                                      ChargesCache.instance.charges)
+                                  ?.paymentConfig;
+                          final double payableAmount = _computePayableAmount(
+                            currentState,
+                          );
+
+                          if (payableAmount > 0) {
+                            if (paymentConfig == null ||
+                                !paymentConfig.isEnabled ||
+                                paymentConfig.provider.toLowerCase() !=
+                                    'razorpay' ||
+                                paymentConfig.keyId.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text(
+                                    'Razorpay is not configured on this server (/api/common/charges).',
+                                  ),
+                                  backgroundColor: Colors.red.shade600,
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                              return;
+                            }
+
+                            setState(() {
+                              _isSubmitting = true;
+                              _awaitingOnlineBookingSubmit = true;
+                            });
+                            context.read<BookingPaymentBloc>().add(
+                              StartRazorpayPaymentEvent(
+                                keyId: paymentConfig.keyId,
+                                amountInInr: payableAmount,
+                                currency: paymentConfig.currency,
+                                bookingId: '',
+                                description: 'Driver Booking Payment',
+                              ),
+                            );
+                            return;
+                          }
+                        }
+
                         setState(() {
                           _isSubmitting = true;
+                          _awaitingOnlineBookingSubmit = false;
                         });
                         bookingBloc.add(SubmitBookingEvent());
                       },

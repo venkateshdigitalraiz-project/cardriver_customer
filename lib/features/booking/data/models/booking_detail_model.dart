@@ -23,6 +23,7 @@ class BookingDetailModel extends BookingDetailEntity {
     super.estimatedDistance = 0,
     super.actualDistance = 0,
     super.estimatedDuration = 0,
+    super.driverArrivedAt,
     super.tripStartedAt,
     super.tripCompletedAt,
     super.pricingId = '',
@@ -105,17 +106,27 @@ class BookingDetailModel extends BookingDetailEntity {
       if (parsed != null) updatedAt = parsed.toLocal();
     }
 
-    DateTime? tripStartedAt;
-    if (bMap['tripStartedAt'] != null) {
-      final parsed = DateTime.tryParse(bMap['tripStartedAt'].toString());
-      if (parsed != null) tripStartedAt = parsed.toLocal();
+    final timingsMap = bMap['timings'] is Map<String, dynamic>
+        ? bMap['timings'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+
+    DateTime? parseLocalDate(dynamic raw) {
+      if (raw == null) return null;
+      final parsed = DateTime.tryParse(raw.toString());
+      return parsed?.toLocal();
     }
 
-    DateTime? tripCompletedAt;
-    if (bMap['tripCompletedAt'] != null) {
-      final parsed = DateTime.tryParse(bMap['tripCompletedAt'].toString());
-      if (parsed != null) tripCompletedAt = parsed.toLocal();
-    }
+    final driverArrivedAt =
+        parseLocalDate(bMap['driverArrivedAt']) ??
+        parseLocalDate(timingsMap['driverArrivedAt']);
+
+    final tripStartedAt =
+        parseLocalDate(bMap['tripStartedAt']) ??
+        parseLocalDate(timingsMap['tripStartedAt']);
+
+    final tripCompletedAt =
+        parseLocalDate(bMap['tripCompletedAt']) ??
+        parseLocalDate(timingsMap['tripCompletedAt']);
 
     DateTime? cancelledAt;
     if (bMap['cancelledAt'] != null) {
@@ -290,6 +301,7 @@ class BookingDetailModel extends BookingDetailEntity {
       estimatedDistance: estimatedDistance,
       actualDistance: actualDistance,
       estimatedDuration: estimatedDuration,
+      driverArrivedAt: driverArrivedAt,
       tripStartedAt: tripStartedAt,
       tripCompletedAt: tripCompletedAt,
       pricingId: pricingId,

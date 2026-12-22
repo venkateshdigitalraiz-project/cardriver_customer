@@ -48,6 +48,9 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
   final _formKey = GlobalKey<FormState>();
   String _selectedPaymentMethod = 'cash';
   ValetEventBookingResponse? _pendingValetResponse;
+  ValetEventBookingItem? _pendingValetBookingItem;
+  bool _awaitingOnlineValetSubmit = false;
+  String? _lastRazorpayPaymentId;
 
   // Text Editing Controllers pre-populated with the exact sample data
   late final TextEditingController _eventNameController;
@@ -516,14 +519,138 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     );
   }
 
-  void _onAddEventBookingPressed() {
+  Future<void> _onAddEventBookingPressed() async {
     setState(() {
       _selectedPaymentMethod = 'razorpay';
       _paymentMethodController.text = 'online';
     });
     final booking = _validateAndBuildValetBooking(paymentMethod: 'online');
     if (booking == null) return;
+
+    if (ChargesCache.instance.charges == null) {
+      try {
+        await context.read<GetChargesUseCase>()();
+      } catch (e) {
+        debugPrint('⚠️ [ValetEventBookingCard] Failed to fetch charges: $e');
+      }
+    }
+    if (!mounted) return;
+
+    final paymentConfig = ChargesCache.instance.charges?.paymentConfig;
+    final double payableAmount = _computeTotalValetPrice();
+
+    if (payableAmount > 0) {
+      if (paymentConfig == null ||
+          !paymentConfig.isEnabled ||
+          paymentConfig.provider.toLowerCase() != 'razorpay' ||
+          paymentConfig.keyId.trim().isEmpty) {
+        _showPaymentNoticeDialog(
+          context,
+          title: 'Razorpay Unavailable',
+          message:
+              'Razorpay is not configured on this server (/api/common/charges).',
+        );
+        return;
+      }
+
+      _pendingValetBookingItem = booking;
+      _awaitingOnlineValetSubmit = true;
+      context.read<BookingPaymentBloc>().add(
+        StartRazorpayPaymentEvent(
+          keyId: paymentConfig.keyId,
+          amountInInr: payableAmount,
+          currency: paymentConfig.currency,
+          bookingId: '',
+          description: 'Valet Event Booking Payment',
+        ),
+      );
+      return;
+    }
+
+    _awaitingOnlineValetSubmit = false;
     context.read<HomeBloc>().add(SubmitValetEventBooking(booking));
+  }
+
+  void _showValetBookingRetryDialog(
+    BuildContext context, {
+    required String errorMessage,
+    required String paymentId,
+  }) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red.shade600),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'Valet Booking Failed',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your Razorpay payment succeeded, but creating the valet booking failed:\n\n$errorMessage',
+              style: const TextStyle(fontSize: 13.5, color: Colors.black87),
+            ),
+            if (paymentId.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Payment ID: $paymentId',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _awaitingOnlineValetSubmit = false;
+              _pendingValetBookingItem = null;
+              Navigator.of(dialogContext).pop();
+            },
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              final item = _pendingValetBookingItem;
+              if (item != null) {
+                context.read<HomeBloc>().add(SubmitValetEventBooking(item));
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry Booking'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showPaymentNoticeDialog(
@@ -616,13 +743,26 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
       child: BlocListener<BookingPaymentBloc, BookingPaymentState>(
         listener: (context, paymentState) {
           if (paymentState.status == BookingPaymentStatus.success) {
-            final res = _pendingValetResponse;
-            _pendingValetResponse = null;
-            if (res != null) {
-              _handleValetBookingCompleted(context, res);
+            _lastRazorpayPaymentId = paymentState.paymentId;
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
+            );
+            final pendingItem = _pendingValetBookingItem;
+            if (_awaitingOnlineValetSubmit && pendingItem != null) {
+              context.read<HomeBloc>().add(
+                SubmitValetEventBooking(pendingItem),
+              );
+            } else {
+              final res = _pendingValetResponse;
+              _pendingValetResponse = null;
+              if (res != null) {
+                _handleValetBookingCompleted(context, res);
+              }
             }
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _pendingValetResponse = null;
+            _pendingValetBookingItem = null;
+            _awaitingOnlineValetSubmit = false;
             context.read<HomeBloc>().add(ResetValetBookingSubmission());
             _showPaymentNoticeDialog(
               context,
@@ -630,6 +770,9 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               message:
                   paymentState.errorMessage ??
                   'Payment failed. Please try again.',
+            );
+            context.read<BookingPaymentBloc>().add(
+              const ResetBookingPaymentEvent(),
             );
           }
         },
@@ -642,72 +785,33 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             if (state.valetSubmitSuccess &&
                 state.valetBookingResponse != null) {
               final res = state.valetBookingResponse!;
-              if (ChargesCache.instance.charges == null) {
-                try {
-                  await context.read<GetChargesUseCase>()();
-                } catch (e) {
-                  debugPrint(
-                    '⚠️ [ValetEventBookingCard] Failed to fetch charges: $e',
-                  );
-                }
-              }
-              if (!context.mounted) return;
-              final paymentConfig =
-                  ChargesCache.instance.charges?.paymentConfig;
-              final double payableAmount = _computeTotalValetPrice();
-
-              debugPrint(
-                '💳 [ValetRazorpay] method=$_selectedPaymentMethod, '
-                'amount=$payableAmount, '
-                'enabled=${paymentConfig?.isEnabled}, '
-                'provider=${paymentConfig?.provider}, '
-                'keyId=${paymentConfig?.keyId}',
-              );
-
-              if (_selectedPaymentMethod == 'razorpay' && payableAmount > 0) {
-                if (paymentConfig != null &&
-                    paymentConfig.isEnabled &&
-                    paymentConfig.provider.toLowerCase() == 'razorpay' &&
-                    paymentConfig.keyId.trim().isNotEmpty) {
-                  _pendingValetResponse = res;
-                  context.read<BookingPaymentBloc>().add(
-                    StartRazorpayPaymentEvent(
-                      keyId: paymentConfig.keyId,
-                      amountInInr: payableAmount,
-                      currency: paymentConfig.currency,
-                      bookingId: res.data.bookingId,
-                      description: res.data.bookingId.isNotEmpty
-                          ? 'Valet Booking #${res.data.bookingId}'
-                          : 'Valet Event Booking Payment',
-                    ),
-                  );
-                  return;
-                }
-                context.read<HomeBloc>().add(ResetValetBookingSubmission());
-                _showPaymentNoticeDialog(
-                  context,
-                  title: 'Razorpay Unavailable',
-                  message:
-                      'Razorpay is not configured on this server (/api/common/charges).',
-                );
-                return;
-              }
-
+              _pendingValetBookingItem = null;
+              _awaitingOnlineValetSubmit = false;
+              _lastRazorpayPaymentId = null;
               _handleValetBookingCompleted(context, res);
             } else if (state.valetErrorMessage != null &&
                 state.valetErrorMessage!.isNotEmpty) {
-              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Submission notice: ${state.valetErrorMessage}',
-                    style: const TextStyle(color: Colors.white),
+              if (_awaitingOnlineValetSubmit &&
+                  _pendingValetBookingItem != null) {
+                _showValetBookingRetryDialog(
+                  context,
+                  errorMessage: state.valetErrorMessage!,
+                  paymentId: _lastRazorpayPaymentId ?? '',
+                );
+              } else {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Submission notice: ${state.valetErrorMessage}',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    backgroundColor: AppColors.error,
+                    behavior: SnackBarBehavior.floating,
+                    margin: const EdgeInsets.all(16),
                   ),
-                  backgroundColor: AppColors.error,
-                  behavior: SnackBarBehavior.floating,
-                  margin: const EdgeInsets.all(16),
-                ),
-              );
+                );
+              }
             }
           },
           builder: (context, state) {

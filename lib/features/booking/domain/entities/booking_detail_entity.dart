@@ -45,6 +45,7 @@ class BookingDetailEntity extends Equatable {
   final double estimatedDistance;
   final double actualDistance;
   final double estimatedDuration;
+  final DateTime? driverArrivedAt;
   final DateTime? tripStartedAt;
   final DateTime? tripCompletedAt;
 
@@ -108,6 +109,7 @@ class BookingDetailEntity extends Equatable {
     this.estimatedDistance = 0,
     this.actualDistance = 0,
     this.estimatedDuration = 0,
+    this.driverArrivedAt,
     this.tripStartedAt,
     this.tripCompletedAt,
     this.pricingId = '',
@@ -225,6 +227,7 @@ class BookingDetailEntity extends Equatable {
         estimatedDistance,
         actualDistance,
         estimatedDuration,
+        driverArrivedAt,
         tripStartedAt,
         tripCompletedAt,
         pricingId,

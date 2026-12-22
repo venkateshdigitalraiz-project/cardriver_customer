@@ -1412,20 +1412,30 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
           ),
           const SizedBox(height: 14),
           _buildFareRow('Base Rental Amount', '₹${booking.baseAmount.round()}'),
-          // if (booking.driverFee > 0)
-          //   _buildFareRow('Driver Fee', '₹${booking.driverFee.round()}'),
+          if (booking.driverFee > 0)
+            _buildFareRow('Driver Fee', '₹${booking.driverFee.round()}'),
           if (booking.extraKmAmount > 0)
             _buildFareRow(
               'Extra Km Charges',
               '₹${booking.extraKmAmount.round()}',
             ),
-          // if (booking.driverAllowance > 0)
-          //   _buildFareRow('Driver Allowance', '₹${booking.driverAllowance.round()}'),
-          // if (booking.platformFee > 0)
-          //   _buildFareRow('Platform Convenience Fee', '₹${booking.platformFee.round()}'),
-          _buildFareRow('Taxes & GST (5%)', '₹${booking.taxAmount.round()}'),
-          // if (booking.discountAmount > 0)
-          //   _buildFareRow('Special Discount', '-₹${booking.discountAmount.round()}', isDiscount: true),
+          if (booking.driverAllowance > 0)
+            _buildFareRow(
+              'Driver Allowance',
+              '₹${booking.driverAllowance.round()}',
+            ),
+          if (booking.platformFee > 0)
+            _buildFareRow(
+              'Platform Convenience Fee',
+              '₹${booking.platformFee.round()}',
+            ),
+          _buildFareRow('Taxes & GST', '₹${booking.taxAmount.round()}'),
+          if (booking.discountAmount > 0)
+            _buildFareRow(
+              'Special Discount',
+              '-₹${booking.discountAmount.round()}',
+              isDiscount: true,
+            ),
           const SizedBox(height: 6),
           const Divider(height: 1),
           const SizedBox(height: 10),
@@ -1450,24 +1460,69 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(
-                Icons.payment_rounded,
-                size: 14,
-                color: AppColors.hint,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Payment Mode: ${booking.paymentMethod.toUpperCase()}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.hint,
-                  fontWeight: FontWeight.w500,
+          const SizedBox(height: 12),
+          Builder(
+            builder: (context) {
+              final method = booking.paymentMethod.trim().toLowerCase();
+              final isCash = method == 'cash' || method == 'cod';
+              final label = isCash
+                  ? 'Cash Payment'
+                  : (method.isEmpty || method == 'online'
+                        ? 'Online Payment'
+                        : 'Online Payment (${booking.paymentMethod.toUpperCase()})');
+              final accentColor = isCash
+                  ? Colors.green.shade700
+                  : Colors.blue.shade700;
+              final bgColor = isCash
+                  ? Colors.green.shade50
+                  : Colors.blue.shade50;
+              final borderColor = isCash
+                  ? Colors.green.shade200
+                  : Colors.blue.shade200;
+
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
                 ),
-              ),
-            ],
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      isCash
+                          ? Icons.payments_outlined
+                          : Icons.credit_card_rounded,
+                      size: 18,
+                      color: accentColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Payment Mode: $label',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: accentColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (booking.paymentId.isNotEmpty)
+                      Text(
+                        booking.paymentId,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: accentColor.withValues(alpha: 0.8),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -1502,6 +1557,28 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
             DateFormat('MMM dd, yyyy • hh:mm a').format(booking.createdAt),
           ),
           _buildItemRow('Service Mode', booking.bookingMode.toUpperCase()),
+          _buildItemRow(
+            'Payment Mode',
+            booking.paymentMethod.trim().toLowerCase() == 'cash' ||
+                    booking.paymentMethod.trim().toLowerCase() == 'cod'
+                ? 'Cash Payment'
+                : 'Online Payment',
+          ),
+          if (booking.driverArrivedAt != null)
+            _buildItemRow(
+              'Driver Arrived',
+              DateFormat('MMM dd, yyyy • hh:mm a').format(booking.driverArrivedAt!),
+            ),
+          if (booking.tripStartedAt != null)
+            _buildItemRow(
+              'Trip Started',
+              DateFormat('MMM dd, yyyy • hh:mm a').format(booking.tripStartedAt!),
+            ),
+          if (booking.tripCompletedAt != null)
+            _buildItemRow(
+              'Trip Completed',
+              DateFormat('MMM dd, yyyy • hh:mm a').format(booking.tripCompletedAt!),
+            ),
           if (booking.userNotes.isNotEmpty)
             _buildItemRow('Special Instructions', booking.userNotes),
         ],

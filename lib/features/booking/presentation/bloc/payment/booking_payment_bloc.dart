@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -22,9 +23,18 @@ class BookingPaymentBloc
 
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
     if (isClosed) return;
+    final paymentId = (response.paymentId ?? '').trim();
+    if (paymentId.isEmpty) {
+      add(
+        const RazorpayPaymentFailedEvent(
+          message: 'Payment verification failed: missing payment ID.',
+        ),
+      );
+      return;
+    }
     add(
       RazorpayPaymentSucceededEvent(
-        paymentId: response.paymentId ?? '',
+        paymentId: paymentId,
         orderId: response.orderId,
         signature: response.signature,
       ),
@@ -33,10 +43,50 @@ class BookingPaymentBloc
 
   void _handlePaymentError(PaymentFailureResponse response) {
     if (isClosed) return;
-    final msg = (response.message ?? '').trim().isNotEmpty
-        ? response.message!.trim()
-        : 'Payment cancelled or failed';
-    add(RazorpayPaymentFailedEvent(message: msg));
+    add(RazorpayPaymentFailedEvent(message: _formatRazorpayError(response)));
+  }
+
+  String _formatRazorpayError(PaymentFailureResponse response) {
+    String raw = (response.message ?? '').trim();
+    if (raw.startsWith('{') && raw.endsWith('}')) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final err = decoded['error'];
+          if (err is Map) {
+            final desc = err['description']?.toString().trim();
+            final reason = err['reason']?.toString().trim();
+            if (desc != null && desc.isNotEmpty) {
+              raw = desc;
+            } else if (reason != null && reason.isNotEmpty) {
+              raw = reason.replaceAll('_', ' ');
+            }
+          } else if (decoded['message'] != null) {
+            final msg = decoded['message'].toString().trim();
+            if (msg.isNotEmpty) raw = msg;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (raw.isNotEmpty && raw.toLowerCase() != 'undefined') {
+      return raw;
+    }
+
+    switch (response.code) {
+      case Razorpay.PAYMENT_CANCELLED:
+        return 'Payment was cancelled. You can try again anytime.';
+      case Razorpay.NETWORK_ERROR:
+        return 'Network error during payment. Please check your internet connection and try again.';
+      case Razorpay.INVALID_OPTIONS:
+        return 'Invalid payment configuration. Please contact support.';
+      case Razorpay.TLS_ERROR:
+        return 'Secure connection failed. Please update your device or try again.';
+      case Razorpay.INCOMPATIBLE_PLUGIN:
+        return 'Payment SDK error. Please update the app and try again.';
+      default:
+        return 'Payment failed. Please try again.';
+    }
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
@@ -137,7 +187,9 @@ class BookingPaymentBloc
 
   @override
   Future<void> close() {
-    _razorpay.clear();
+    try {
+      _razorpay.clear();
+    } catch (_) {}
     return super.close();
   }
 }
