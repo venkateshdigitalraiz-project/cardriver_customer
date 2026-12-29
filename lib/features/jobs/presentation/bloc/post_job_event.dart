@@ -34,3 +34,29 @@ class ResetJobPostEvent extends PostJobEvent {
   const ResetJobPostEvent();
 }
 
+class VerifyJobPaymentEvent extends PostJobEvent {
+  final String jobId;
+  final String razorpayOrderId;
+  final String razorpayPaymentId;
+  final String razorpaySignature;
+
+  const VerifyJobPaymentEvent({
+    required this.jobId,
+    required this.razorpayOrderId,
+    required this.razorpayPaymentId,
+    required this.razorpaySignature,
+  });
+
+  @override
+  List<Object?> get props => [
+        jobId,
+        razorpayOrderId,
+        razorpayPaymentId,
+        razorpaySignature,
+      ];
+}
+
+class ResetJobPaymentVerificationEvent extends PostJobEvent {
+  const ResetJobPaymentVerificationEvent();
+}
+

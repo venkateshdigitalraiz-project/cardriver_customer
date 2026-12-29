@@ -10,6 +10,12 @@ import '../../domain/entities/user_job_entity.dart';
 
 abstract class JobsRemoteDataSource {
   Future<JobPostResponseEntity> postJob(CreateJobRequestEntity request);
+  Future<Map<String, dynamic>> verifyJobPayment({
+    required String jobId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
   Future<UserJobListResponseEntity> getMyJobs({
     int page = 1,
     int limit = 10,
@@ -112,6 +118,82 @@ class JobsRemoteDataSourceImpl implements JobsRemoteDataSource {
     }
 
     throw Exception('Failed to post job. Please try again.');
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyJobPayment({
+    required String jobId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final token = await _resolveToken();
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+
+    final payload = <String, dynamic>{
+      'jobId': jobId,
+      'razorpayOrderId': razorpayOrderId,
+      'razorpayPaymentId': razorpayPaymentId,
+      'razorpaySignature': razorpaySignature,
+    };
+
+    debugPrint('🌍 API Request -> POST ${ApiEndpoints.verifyUserJobPayment}');
+    debugPrint('🌍 Verify Job Payment Payload -> $payload');
+
+    try {
+      final response = await dio.post(
+        ApiEndpoints.verifyUserJobPayment,
+        data: payload,
+        options: Options(
+          headers: headers,
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+
+      debugPrint(
+        '✅ Verify Job Payment Response -> Status: ${response.statusCode}',
+      );
+      debugPrint('📦 [VERIFY JOB PAYMENT FULL RESPONSE] ${response.data}');
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        throw Exception('Session expired. Please log in again to verify payment.');
+      }
+
+      final dynamic rawData = response.data is String
+          ? json.decode(response.data as String)
+          : response.data;
+      final Map<String, dynamic> dataMap = rawData is Map<String, dynamic>
+          ? rawData
+          : <String, dynamic>{};
+
+      if ((response.statusCode != null &&
+              response.statusCode! >= 200 &&
+              response.statusCode! < 300 &&
+              dataMap['success'] != false) ||
+          dataMap['alreadyPaid'] == true) {
+        return dataMap;
+      }
+
+      final msg =
+          dataMap['message']?.toString() ??
+          'Job payment verification failed. Please try again.';
+      throw Exception(msg);
+    } on DioException catch (e) {
+      final responseMap = e.response?.data is Map<String, dynamic>
+          ? e.response!.data as Map<String, dynamic>
+          : null;
+      final msg =
+          responseMap?['message']?.toString() ??
+          e.message ??
+          'Job payment verification failed.';
+      throw Exception(msg);
+    } catch (e) {
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
+    }
   }
 
   @override

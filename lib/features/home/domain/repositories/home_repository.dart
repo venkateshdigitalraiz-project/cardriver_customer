@@ -6,6 +6,12 @@ import '../entities/valet_event_booking_response.dart';
 
 abstract class HomeRepository {
   Future<ValetEventBookingResponse> addValetEventBooking(ValetEventBookingItem booking);
+  Future<Map<String, dynamic>> verifyValetBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
   Future<DriverJobResponse> postDriverJob(DriverJobItem job);
   Future<HomeData> getHomeData();
 }

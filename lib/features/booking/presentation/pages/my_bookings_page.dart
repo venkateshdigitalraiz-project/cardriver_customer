@@ -787,50 +787,33 @@ class _BookingsListState extends State<_BookingsList> {
                     ),
 
                     // Status Pill with Icon
-                    GestureDetector(
-                      onTap: booking.status.toLowerCase().trim() == 'pending'
-                          ? () => _confirmAndCancelBooking(context, booking)
-                          : null,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              booking.status.toLowerCase().trim() == 'pending'
-                                  ? Icons.cancel_rounded
-                                  : statusIcon,
-                              size: 13,
-                              color:
-                                  booking.status.toLowerCase().trim() ==
-                                      'pending'
-                                  ? AppColors.error
-                                  : statusColor,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            statusIcon,
+                            size: 13,
+                            color: statusColor,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            booking.displayStatus,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
-                            const SizedBox(width: 5),
-                            Text(
-                              booking.status.toLowerCase().trim() == 'pending'
-                                  ? 'Cancelled'
-                                  : booking.displayStatus,
-                              style: TextStyle(
-                                color:
-                                    booking.status.toLowerCase().trim() ==
-                                        'pending'
-                                    ? AppColors.error
-                                    : statusColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

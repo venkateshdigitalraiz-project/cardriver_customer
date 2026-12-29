@@ -20,5 +20,11 @@ abstract class BookingRepository {
     required String bookingId,
     String reason = 'Change of plans',
   });
+  Future<Map<String, dynamic>> verifyBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
 }
 

@@ -50,7 +50,11 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
   ValetEventBookingResponse? _pendingValetResponse;
   ValetEventBookingItem? _pendingValetBookingItem;
   bool _awaitingOnlineValetSubmit = false;
+  String? _pendingValetBookingId;
+  String? _pendingValetOrderId;
   String? _lastRazorpayPaymentId;
+  String? _lastRazorpayOrderId;
+  String? _lastRazorpaySignature;
 
   // Text Editing Controllers pre-populated with the exact sample data
   late final TextEditingController _eventNameController;
@@ -554,16 +558,14 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
       }
 
       _pendingValetBookingItem = booking;
+      _pendingValetResponse = null;
+      _pendingValetBookingId = null;
+      _pendingValetOrderId = null;
+      _lastRazorpayPaymentId = null;
+      _lastRazorpayOrderId = null;
+      _lastRazorpaySignature = null;
       _awaitingOnlineValetSubmit = true;
-      context.read<BookingPaymentBloc>().add(
-        StartRazorpayPaymentEvent(
-          keyId: paymentConfig.keyId,
-          amountInInr: payableAmount,
-          currency: paymentConfig.currency,
-          bookingId: '',
-          description: 'Valet Event Booking Payment',
-        ),
-      );
+      context.read<HomeBloc>().add(SubmitValetEventBooking(booking));
       return;
     }
 
@@ -571,10 +573,13 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
     context.read<HomeBloc>().add(SubmitValetEventBooking(booking));
   }
 
-  void _showValetBookingRetryDialog(
+  void _showValetVerifyPaymentRetryDialog(
     BuildContext context, {
     required String errorMessage,
+    required String bookingId,
+    required String orderId,
     required String paymentId,
+    required String signature,
   }) {
     showDialog<void>(
       context: context,
@@ -588,7 +593,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                'Valet Booking Failed',
+                'Payment Verification Failed',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -603,7 +608,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Your Razorpay payment succeeded, but creating the valet booking failed:\n\n$errorMessage',
+              'Your Razorpay payment succeeded, but verifying it with the server failed:\n\n$errorMessage',
               style: const TextStyle(fontSize: 13.5, color: Colors.black87),
             ),
             if (paymentId.isNotEmpty) ...[
@@ -630,6 +635,13 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
             onPressed: () {
               _awaitingOnlineValetSubmit = false;
               _pendingValetBookingItem = null;
+              _pendingValetResponse = null;
+              _pendingValetBookingId = null;
+              _pendingValetOrderId = null;
+              _lastRazorpayPaymentId = null;
+              _lastRazorpayOrderId = null;
+              _lastRazorpaySignature = null;
+              context.read<HomeBloc>().add(ResetValetBookingSubmission());
               Navigator.of(dialogContext).pop();
             },
             child: const Text('Close'),
@@ -637,16 +649,20 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
           ElevatedButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              final item = _pendingValetBookingItem;
-              if (item != null) {
-                context.read<HomeBloc>().add(SubmitValetEventBooking(item));
-              }
+              context.read<HomeBloc>().add(
+                VerifyValetPaymentEvent(
+                  bookingId: bookingId,
+                  razorpayOrderId: orderId,
+                  razorpayPaymentId: paymentId,
+                  razorpaySignature: signature,
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: Colors.black87,
             ),
-            child: const Text('Retry Booking'),
+            child: const Text('Retry Verification'),
           ),
         ],
       ),
@@ -743,25 +759,44 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
       child: BlocListener<BookingPaymentBloc, BookingPaymentState>(
         listener: (context, paymentState) {
           if (paymentState.status == BookingPaymentStatus.success) {
-            _lastRazorpayPaymentId = paymentState.paymentId;
+            final paymentId = paymentState.paymentId ?? '';
+            final orderId = (paymentState.orderId?.trim().isNotEmpty ?? false)
+                ? paymentState.orderId!.trim()
+                : (_pendingValetOrderId ?? '');
+            final signature = paymentState.signature ?? '';
+            final bookingId =
+                _pendingValetBookingId ?? paymentState.bookingId ?? '';
+
+            _lastRazorpayPaymentId = paymentId;
+            _lastRazorpayOrderId = orderId;
+            _lastRazorpaySignature = signature;
+
             context.read<BookingPaymentBloc>().add(
               const ResetBookingPaymentEvent(),
             );
-            final pendingItem = _pendingValetBookingItem;
-            if (_awaitingOnlineValetSubmit && pendingItem != null) {
-              context.read<HomeBloc>().add(
-                SubmitValetEventBooking(pendingItem),
-              );
-            } else {
-              final res = _pendingValetResponse;
-              _pendingValetResponse = null;
-              if (res != null) {
-                _handleValetBookingCompleted(context, res);
-              }
-            }
+
+            debugPrint(
+              '🔐 [ValetEventBookingCard] Dispatching VerifyValetPaymentEvent -> '
+              'bookingId=$bookingId, razorpayOrderId=$orderId, '
+              'razorpayPaymentId=$paymentId, razorpaySignature=$signature',
+            );
+
+            context.read<HomeBloc>().add(
+              VerifyValetPaymentEvent(
+                bookingId: bookingId,
+                razorpayOrderId: orderId,
+                razorpayPaymentId: paymentId,
+                razorpaySignature: signature,
+              ),
+            );
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _pendingValetResponse = null;
             _pendingValetBookingItem = null;
+            _pendingValetBookingId = null;
+            _pendingValetOrderId = null;
+            _lastRazorpayPaymentId = null;
+            _lastRazorpayOrderId = null;
+            _lastRazorpaySignature = null;
             _awaitingOnlineValetSubmit = false;
             context.read<HomeBloc>().add(ResetValetBookingSubmission());
             _showPaymentNoticeDialog(
@@ -769,7 +804,7 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
               title: 'Payment Failed',
               message:
                   paymentState.errorMessage ??
-                  'Payment failed. Please try again.',
+                  'Payment failed or was cancelled. Please try again.',
             );
             context.read<BookingPaymentBloc>().add(
               const ResetBookingPaymentEvent(),
@@ -779,39 +814,121 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
         child: BlocConsumer<HomeBloc, HomeState>(
           listenWhen: (previous, current) =>
               previous.valetSubmitSuccess != current.valetSubmitSuccess ||
+              previous.valetPaymentVerified != current.valetPaymentVerified ||
               (current.valetErrorMessage != null &&
-                  previous.valetErrorMessage != current.valetErrorMessage),
+                  previous.valetErrorMessage != current.valetErrorMessage) ||
+              (current.valetPaymentVerifyError != null &&
+                  previous.valetPaymentVerifyError !=
+                      current.valetPaymentVerifyError),
           listener: (context, state) async {
-            if (state.valetSubmitSuccess &&
-                state.valetBookingResponse != null) {
-              final res = state.valetBookingResponse!;
+            if (state.valetPaymentVerified) {
+              final verifyResp = state.valetPaymentVerifyResponse;
+              final bool alreadyPaid = verifyResp?['alreadyPaid'] == true;
+              final String? serverMsg = verifyResp?['message']?.toString();
+              final res = _pendingValetResponse ?? state.valetBookingResponse;
+
               _pendingValetBookingItem = null;
-              _awaitingOnlineValetSubmit = false;
+              _pendingValetResponse = null;
+              _pendingValetBookingId = null;
+              _pendingValetOrderId = null;
               _lastRazorpayPaymentId = null;
-              _handleValetBookingCompleted(context, res);
-            } else if (state.valetErrorMessage != null &&
-                state.valetErrorMessage!.isNotEmpty) {
-              if (_awaitingOnlineValetSubmit &&
-                  _pendingValetBookingItem != null) {
-                _showValetBookingRetryDialog(
-                  context,
-                  errorMessage: state.valetErrorMessage!,
-                  paymentId: _lastRazorpayPaymentId ?? '',
-                );
-              } else {
+              _lastRazorpayOrderId = null;
+              _lastRazorpaySignature = null;
+              _awaitingOnlineValetSubmit = false;
+
+              if (alreadyPaid) {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      'Submission notice: ${state.valetErrorMessage}',
-                      style: const TextStyle(color: Colors.white),
+                      (serverMsg != null && serverMsg.trim().isNotEmpty)
+                          ? serverMsg
+                          : 'Payment is already verified',
                     ),
-                    backgroundColor: AppColors.error,
+                    backgroundColor: AppColors.secondary,
                     behavior: SnackBarBehavior.floating,
                     margin: const EdgeInsets.all(16),
                   ),
                 );
               }
+
+              if (res != null) {
+                _handleValetBookingCompleted(context, res);
+              } else {
+                context.read<HomeBloc>().add(ResetValetBookingSubmission());
+              }
+              return;
+            }
+
+            if (state.valetPaymentVerifyError != null &&
+                state.valetPaymentVerifyError!.isNotEmpty) {
+              _showValetVerifyPaymentRetryDialog(
+                context,
+                errorMessage: state.valetPaymentVerifyError!,
+                bookingId: _pendingValetBookingId ?? '',
+                orderId: _lastRazorpayOrderId ?? _pendingValetOrderId ?? '',
+                paymentId: _lastRazorpayPaymentId ?? '',
+                signature: _lastRazorpaySignature ?? '',
+              );
+              return;
+            }
+
+            if (state.valetSubmitSuccess &&
+                state.valetBookingResponse != null) {
+              final res = state.valetBookingResponse!;
+              if (_awaitingOnlineValetSubmit) {
+                _pendingValetResponse = res;
+                _pendingValetBookingId = res.data.bookingId;
+                _pendingValetOrderId = res.data.razorpayOrderId;
+
+                final paymentConfig =
+                    ChargesCache.instance.charges?.paymentConfig;
+                final double payableAmount = _computeTotalValetPrice();
+
+                if (payableAmount > 0 &&
+                    paymentConfig != null &&
+                    paymentConfig.isEnabled &&
+                    paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                    paymentConfig.keyId.trim().isNotEmpty) {
+                  context.read<BookingPaymentBloc>().add(
+                    StartRazorpayPaymentEvent(
+                      keyId: paymentConfig.keyId,
+                      amountInInr: payableAmount,
+                      currency: paymentConfig.currency,
+                      bookingId: res.data.bookingId,
+                      orderId: res.data.razorpayOrderId,
+                      description: res.data.bookingId.isNotEmpty
+                          ? 'Valet Booking #${res.data.bookingId}'
+                          : 'Valet Event Booking Payment',
+                    ),
+                  );
+                  return;
+                }
+              }
+
+              _pendingValetBookingItem = null;
+              _pendingValetResponse = null;
+              _pendingValetBookingId = null;
+              _pendingValetOrderId = null;
+              _awaitingOnlineValetSubmit = false;
+              _lastRazorpayPaymentId = null;
+              _handleValetBookingCompleted(context, res);
+            } else if (state.valetErrorMessage != null &&
+                state.valetErrorMessage!.isNotEmpty) {
+              _awaitingOnlineValetSubmit = false;
+              _pendingValetBookingItem = null;
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Submission notice: ${state.valetErrorMessage}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  backgroundColor: AppColors.error,
+                  behavior: SnackBarBehavior.floating,
+                  margin: const EdgeInsets.all(16),
+                ),
+              );
             }
           },
           builder: (context, state) {
@@ -1412,7 +1529,9 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                 width: double.infinity,
                                 height: 52,
                                 child: ElevatedButton(
-                                  onPressed: state.isSubmittingValet
+                                  onPressed:
+                                      (state.isSubmittingValet ||
+                                          state.isVerifyingValetPayment)
                                       ? null
                                       : _onAddEventBookingPressed,
                                   style: ElevatedButton.styleFrom(
@@ -1429,7 +1548,9 @@ class _ValetEventBookingCardState extends State<ValetEventBookingCard> {
                                       ),
                                     ),
                                   ),
-                                  child: state.isSubmittingValet
+                                  child:
+                                      (state.isSubmittingValet ||
+                                          state.isVerifyingValetPayment)
                                       ? const Row(
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,

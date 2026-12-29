@@ -4,6 +4,12 @@ import '../entities/user_job_entity.dart';
 
 abstract class JobsRepository {
   Future<JobPostResponseEntity> postJob(CreateJobRequestEntity request);
+  Future<Map<String, dynamic>> verifyJobPayment({
+    required String jobId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
   Future<UserJobListResponseEntity> getMyJobs({
     int page = 1,
     int limit = 10,

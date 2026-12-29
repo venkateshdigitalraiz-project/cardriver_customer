@@ -18,6 +18,21 @@ class HomeRepositoryImpl implements HomeRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> verifyValetBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    return await remoteDataSource.verifyValetBookingPayment(
+      bookingId: bookingId,
+      razorpayOrderId: razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpaySignature: razorpaySignature,
+    );
+  }
+
+  @override
   Future<DriverJobResponse> postDriverJob(DriverJobItem job) async {
     return await remoteDataSource.postDriverJob(job);
   }

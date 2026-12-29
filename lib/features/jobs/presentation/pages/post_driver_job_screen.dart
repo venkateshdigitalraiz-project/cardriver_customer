@@ -70,12 +70,19 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
   bool _isAwaitingRazorpay = false;
   bool _razorpayCompleted = false;
   CreateJobRequestEntity? _pendingJobRequest;
+  String? _pendingJobId;
+  String? _pendingOrderId;
   String? _lastRazorpayPaymentId;
+  String? _lastRazorpayOrderId;
+  String? _lastRazorpaySignature;
 
-  void _showJobPostRetryDialog(
+  void _showJobVerifyPaymentRetryDialog(
     BuildContext context, {
     required String errorMessage,
+    required String jobId,
+    required String orderId,
     required String paymentId,
+    required String signature,
   }) {
     showDialog<void>(
       context: context,
@@ -88,7 +95,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
             const SizedBox(width: 8),
             const Expanded(
               child: Text(
-                'Job Posting Failed',
+                'Payment Verification Failed',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
             ),
@@ -99,7 +106,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Your Razorpay payment succeeded, but posting the job failed:\n\n$errorMessage',
+              'Your Razorpay payment succeeded, but verifying it with the server failed:\n\n$errorMessage',
               style: const TextStyle(fontSize: 13.5, height: 1.4),
             ),
             if (paymentId.isNotEmpty) ...[
@@ -124,8 +131,17 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
         actions: [
           TextButton(
             onPressed: () {
-              _pendingJobRequest = null;
-              _razorpayCompleted = false;
+              setState(() {
+                _pendingJobRequest = null;
+                _pendingJobId = null;
+                _pendingOrderId = null;
+                _lastRazorpayPaymentId = null;
+                _lastRazorpayOrderId = null;
+                _lastRazorpaySignature = null;
+                _isAwaitingRazorpay = false;
+                _razorpayCompleted = false;
+              });
+              context.read<PostJobBloc>().add(const ResetJobPostEvent());
               Navigator.of(dialogContext).pop();
             },
             child: const Text('Close'),
@@ -133,16 +149,20 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           ElevatedButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              final req = _pendingJobRequest;
-              if (req != null) {
-                context.read<PostJobBloc>().add(SubmitJobPostEvent(req));
-              }
+              context.read<PostJobBloc>().add(
+                VerifyJobPaymentEvent(
+                  jobId: jobId,
+                  razorpayOrderId: orderId,
+                  razorpayPaymentId: paymentId,
+                  razorpaySignature: signature,
+                ),
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.info,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Retry Post Job'),
+            child: const Text('Retry Verification'),
           ),
         ],
       ),
@@ -347,11 +367,6 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
       _selectedDate.day,
     ).toIso8601String();
 
-    final orderId =
-        'order_${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
-    final paymentId =
-        'pay_${DateTime.now().millisecondsSinceEpoch.toString().substring(4)}';
-
     return CreateJobRequestEntity(
       title: _titleController.text.trim(),
       monthlySalary: salary,
@@ -360,9 +375,6 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
       description: _descriptionController.text.trim(),
       paymentAmount: _paymentFee,
       paymentMethod: paymentMethod,
-      razorpayOrderId: orderId,
-      razorpayPaymentId: paymentId,
-      razorpaySignature: 'sig_${DateTime.now().millisecondsSinceEpoch}',
       location: _locationController.text.trim(),
       jobType: _selectedJobType,
     );
@@ -398,16 +410,13 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
         _isAwaitingRazorpay = true;
         _razorpayCompleted = false;
         _pendingJobRequest = request;
+        _pendingJobId = null;
+        _pendingOrderId = null;
+        _lastRazorpayPaymentId = null;
+        _lastRazorpayOrderId = null;
+        _lastRazorpaySignature = null;
       });
-      context.read<BookingPaymentBloc>().add(
-        StartRazorpayPaymentEvent(
-          keyId: paymentConfig.keyId,
-          amountInInr: _paymentFee,
-          currency: paymentConfig.currency,
-          bookingId: '',
-          description: 'Job Posting Fee',
-        ),
-      );
+      context.read<PostJobBloc>().add(SubmitJobPostEvent(request));
       return;
     }
 
@@ -454,46 +463,42 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
       body: BlocListener<BookingPaymentBloc, BookingPaymentState>(
         listener: (context, paymentState) {
           if (paymentState.status == BookingPaymentStatus.success) {
-            _lastRazorpayPaymentId = paymentState.paymentId;
-            setState(() {
-              _isAwaitingRazorpay = false;
-              _razorpayCompleted = true;
-            });
+            final paymentId = paymentState.paymentId ?? '';
+            final orderId = (paymentState.orderId?.trim().isNotEmpty ?? false)
+                ? paymentState.orderId!.trim()
+                : (_pendingOrderId ?? '');
+            final signature = paymentState.signature ?? '';
+            final jobId = _pendingJobId ?? paymentState.bookingId ?? '';
+
+            _lastRazorpayPaymentId = paymentId;
+            _lastRazorpayOrderId = orderId;
+            _lastRazorpaySignature = signature;
+
             context.read<BookingPaymentBloc>().add(
               const ResetBookingPaymentEvent(),
             );
-            final pending = _pendingJobRequest;
-            if (pending != null) {
-              final updatedRequest = CreateJobRequestEntity(
-                title: pending.title,
-                monthlySalary: pending.monthlySalary,
-                totalHours: pending.totalHours,
-                joiningDate: pending.joiningDate,
-                description: pending.description,
-                paymentAmount: pending.paymentAmount,
-                paymentMethod: pending.paymentMethod,
-                razorpayOrderId:
-                    (paymentState.orderId?.trim().isNotEmpty ?? false)
-                    ? paymentState.orderId!
-                    : pending.razorpayOrderId,
-                razorpayPaymentId:
-                    (paymentState.paymentId?.trim().isNotEmpty ?? false)
-                    ? paymentState.paymentId!
-                    : pending.razorpayPaymentId,
-                razorpaySignature:
-                    (paymentState.signature?.trim().isNotEmpty ?? false)
-                    ? paymentState.signature!
-                    : pending.razorpaySignature,
-                location: pending.location,
-                jobType: pending.jobType,
-              );
-              _pendingJobRequest = updatedRequest;
-              context.read<PostJobBloc>().add(
-                SubmitJobPostEvent(updatedRequest),
-              );
-            }
+
+            debugPrint(
+              '🔐 [PostDriverJob] Dispatching VerifyJobPaymentEvent -> '
+              'jobId=$jobId, razorpayOrderId=$orderId, '
+              'razorpayPaymentId=$paymentId, razorpaySignature=$signature',
+            );
+
+            context.read<PostJobBloc>().add(
+              VerifyJobPaymentEvent(
+                jobId: jobId,
+                razorpayOrderId: orderId,
+                razorpayPaymentId: paymentId,
+                razorpaySignature: signature,
+              ),
+            );
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _pendingJobRequest = null;
+            _pendingJobId = null;
+            _pendingOrderId = null;
+            _lastRazorpayPaymentId = null;
+            _lastRazorpayOrderId = null;
+            _lastRazorpaySignature = null;
             setState(() {
               _isAwaitingRazorpay = false;
               _razorpayCompleted = false;
@@ -504,7 +509,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
               SnackBar(
                 content: Text(
                   paymentState.errorMessage ??
-                      'Payment failed. Please try again.',
+                      'Payment failed or was cancelled. Please try again.',
                 ),
                 backgroundColor: Colors.red.shade700,
                 behavior: SnackBarBehavior.floating,
@@ -519,8 +524,11 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
           listenWhen: (previous, current) =>
               previous.isSuccess != current.isSuccess ||
               previous.isFailure != current.isFailure ||
+              previous.paymentVerified != current.paymentVerified ||
               (current.errorMessage != null &&
                   previous.errorMessage != current.errorMessage) ||
+              (current.paymentVerifyError != null &&
+                  previous.paymentVerifyError != current.paymentVerifyError) ||
               (previous.permanentJobs != current.permanentJobs &&
                   current.permanentJobs.isNotEmpty),
           listener: (context, state) {
@@ -534,38 +542,110 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                 }
               });
             }
-            if (state.isSuccess) {
-              _pendingJobRequest = null;
-            }
-            if (state.isFailure && state.errorMessage != null) {
-              if (_razorpayCompleted && _pendingJobRequest != null) {
-                _showJobPostRetryDialog(
-                  context,
-                  errorMessage: state.errorMessage!,
-                  paymentId: _lastRazorpayPaymentId ?? '',
-                );
-              } else {
+
+            if (state.paymentVerified) {
+              final verifyResp = state.paymentVerifyResponse;
+              final bool alreadyPaid = verifyResp?['alreadyPaid'] == true;
+              final String? serverMsg = verifyResp?['message']?.toString();
+
+              setState(() {
+                _isAwaitingRazorpay = false;
+                _razorpayCompleted = true;
+                _pendingJobRequest = null;
+                _pendingJobId = null;
+                _pendingOrderId = null;
+                _lastRazorpayPaymentId = null;
+                _lastRazorpayOrderId = null;
+                _lastRazorpaySignature = null;
+              });
+
+              if (alreadyPaid) {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Row(
-                      children: [
-                        const Icon(
-                          Icons.error_outline_rounded,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(state.errorMessage!)),
-                      ],
+                    content: Text(
+                      (serverMsg != null && serverMsg.trim().isNotEmpty)
+                          ? serverMsg
+                          : 'Payment is already verified',
                     ),
-                    backgroundColor: Colors.red.shade700,
+                    backgroundColor: AppColors.secondary,
                     behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
                   ),
                 );
               }
+              return;
+            }
+
+            if (state.paymentVerifyError != null &&
+                state.paymentVerifyError!.isNotEmpty) {
+              _showJobVerifyPaymentRetryDialog(
+                context,
+                errorMessage: state.paymentVerifyError!,
+                jobId: _pendingJobId ?? '',
+                orderId: _lastRazorpayOrderId ?? _pendingOrderId ?? '',
+                paymentId: _lastRazorpayPaymentId ?? '',
+                signature: _lastRazorpaySignature ?? '',
+              );
+              return;
+            }
+
+            if (state.isSuccess) {
+              if (_isAwaitingRazorpay && !_razorpayCompleted && _paymentFee > 0) {
+                final jobId = state.response?.data?.jobId ?? '';
+                final orderId = state.response?.data?.razorpayOrderId;
+                _pendingJobId = jobId;
+                _pendingOrderId = orderId;
+
+                final paymentConfig =
+                    ChargesCache.instance.charges?.paymentConfig;
+                if (paymentConfig != null &&
+                    paymentConfig.isEnabled &&
+                    paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                    paymentConfig.keyId.trim().isNotEmpty) {
+                  context.read<BookingPaymentBloc>().add(
+                    StartRazorpayPaymentEvent(
+                      keyId: paymentConfig.keyId,
+                      amountInInr: _paymentFee,
+                      currency: paymentConfig.currency,
+                      bookingId: jobId,
+                      orderId: orderId,
+                      description: jobId.isNotEmpty
+                          ? 'Job Post #$jobId'
+                          : 'Job Posting Fee',
+                    ),
+                  );
+                  return;
+                }
+              }
+              _pendingJobRequest = null;
+            }
+
+            if (state.isFailure && state.errorMessage != null) {
+              setState(() {
+                _isAwaitingRazorpay = false;
+                _razorpayCompleted = false;
+                _pendingJobRequest = null;
+              });
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(state.errorMessage!)),
+                    ],
+                  ),
+                  backgroundColor: Colors.red.shade700,
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              );
             }
           },
           builder: (context, state) {
@@ -574,7 +654,8 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                 (!_isAwaitingRazorpay &&
                     (_selectedPaymentMethod != 'razorpay' ||
                         !_isRazorpayEnabled() ||
-                        _razorpayCompleted));
+                        _paymentFee <= 0 ||
+                        (_razorpayCompleted && state.paymentVerified)));
             if (showSuccess) {
               return _buildSuccessView(context, state);
             }
@@ -842,7 +923,10 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: (state.isLoading || _isAwaitingRazorpay)
+                      onPressed:
+                          (state.isLoading ||
+                              state.isVerifyingPayment ||
+                              _isAwaitingRazorpay)
                           ? null
                           : _onPostJobPressed,
                       style: ElevatedButton.styleFrom(
@@ -853,7 +937,7 @@ class _PostDriverJobViewState extends State<_PostDriverJobView> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: state.isLoading
+                      child: (state.isLoading || state.isVerifyingPayment)
                           ? const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [

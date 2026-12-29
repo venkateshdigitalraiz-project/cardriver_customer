@@ -26,6 +26,12 @@ abstract class BookingRemoteDataSource {
     required String bookingId,
     String reason = 'Change of plans',
   });
+  Future<Map<String, dynamic>> verifyBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
 }
 
 class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
@@ -144,6 +150,21 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
     }
   }
 
+  void _printFullJson(String label, dynamic data) {
+    String text;
+    try {
+      text = data is String ? data : jsonEncode(data);
+    } catch (_) {
+      text = data?.toString() ?? 'null';
+    }
+    debugPrint('$label (len=${text.length}):');
+    const chunkSize = 800;
+    for (int i = 0; i < text.length; i += chunkSize) {
+      final end = (i + chunkSize < text.length) ? i + chunkSize : text.length;
+      debugPrint(text.substring(i, end));
+    }
+  }
+
   @override
   Future<Map<String, dynamic>> submitBooking(Map<String, dynamic> payload) async {
     try {
@@ -165,7 +186,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       );
 
       debugPrint('✅ API Response -> Status: ${response.statusCode}');
-      debugPrint('✅ API Data -> ${response.data}');
+      _printFullJson('📦 [SUBMIT BOOKING FULL RESPONSE]', response.data);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         dynamic responseData = response.data;
@@ -256,11 +277,21 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       final response = await dio.get(
         ApiEndpoints.driverBooking,
         queryParameters: queryParams,
-        options: Options(headers: headers),
+        options: Options(
+          headers: headers,
+          validateStatus: (status) => status != null && status < 500,
+        ),
       );
 
       debugPrint('✅ API Response -> Status: ${response.statusCode}');
-      debugPrint('✅ API Data -> ${response.data}');
+      _printFullJson('📦 [SUBMIT BOOKING FULL RESPONSE]', response.data);
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        await AppAuthStorage.clearAuth();
+        throw const ServerFailure(
+          'Session expired. Please log in again to view your bookings.',
+        );
+      }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         var responseData = response.data;
@@ -280,7 +311,10 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         }
         throw const ServerFailure('Invalid response format from server.');
       } else {
-        throw const ServerFailure('Failed to fetch bookings.');
+        final msg = (response.data is Map && response.data['message'] != null)
+            ? response.data['message'].toString()
+            : 'Failed to fetch bookings.';
+        throw ServerFailure(msg);
       }
     } on DioException catch (e) {
       debugPrint('❌ API DioException -> ${e.message}, Response: ${e.response?.data}');
@@ -324,7 +358,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       );
 
       debugPrint('✅ API Response -> Status: ${response.statusCode}');
-      debugPrint('✅ API Data -> ${response.data}');
+      _printFullJson('📦 [SUBMIT BOOKING FULL RESPONSE]', response.data);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         dynamic responseData = response.data;
@@ -406,6 +440,81 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       throw ServerFailure(
         e.message ?? 'Unable to cancel booking. Please try again.',
       );
+    } catch (e) {
+      if (e is ServerFailure) rethrow;
+      throw ServerFailure(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    try {
+      debugPrint(
+        '🌍 API Request -> POST ${ApiEndpoints.verifyDriverBookingPayment}',
+      );
+      final headers = await _resolveAuthHeaders(requireAuth: true);
+      final payload = <String, dynamic>{
+        'bookingId': bookingId,
+        'razorpayOrderId': razorpayOrderId,
+        'razorpayPaymentId': razorpayPaymentId,
+        'razorpaySignature': razorpaySignature,
+      };
+      debugPrint('🌍 Verify Payment Payload -> $payload');
+
+      final response = await dio.post(
+        ApiEndpoints.verifyDriverBookingPayment,
+        data: payload,
+        options: Options(
+          headers: headers,
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+
+      debugPrint(
+        '✅ Verify Payment Response -> Status: ${response.statusCode}',
+      );
+      _printFullJson('📦 [VERIFY PAYMENT FULL RESPONSE]', response.data);
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        await AppAuthStorage.clearAuth();
+        throw const ServerFailure(
+          'Session expired. Please log in again to verify payment.',
+        );
+      }
+
+      final dynamic rawData = response.data is String
+          ? json.decode(response.data as String)
+          : response.data;
+      final Map<String, dynamic> dataMap = rawData is Map<String, dynamic>
+          ? rawData
+          : <String, dynamic>{};
+
+      if ((response.statusCode != null &&
+              response.statusCode! >= 200 &&
+              response.statusCode! < 300 &&
+              dataMap['success'] != false) ||
+          dataMap['alreadyPaid'] == true) {
+        return dataMap;
+      }
+
+      final msg =
+          dataMap['message']?.toString() ??
+          'Payment verification failed. Please try again.';
+      throw ServerFailure(msg);
+    } on DioException catch (e) {
+      final responseMap = e.response?.data is Map<String, dynamic>
+          ? e.response!.data as Map<String, dynamic>
+          : null;
+      final msg =
+          responseMap?['message']?.toString() ??
+          e.message ??
+          'Payment verification failed.';
+      throw ServerFailure(msg);
     } catch (e) {
       if (e is ServerFailure) rethrow;
       throw ServerFailure(e.toString().replaceFirst('Exception: ', ''));

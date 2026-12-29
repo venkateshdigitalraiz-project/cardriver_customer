@@ -10,6 +10,7 @@ import '../models/driver_user_model.dart';
 import '../models/intro_banner_model.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../../notifications/data/datasources/firebase_notification_service.dart';
 
 abstract class AuthRemoteDataSource {
   Future<CustomerUserModel> loginWithEmail({
@@ -93,13 +94,29 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return null;
   }
 
+  Future<String?> _resolveFcmToken() async {
+    final live = FirebaseNotificationService.instance.fcmToken;
+    if (live != null && live.isNotEmpty) return live;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString('fcm_token');
+      if (saved != null && saved.isNotEmpty) return saved;
+    } catch (_) {}
+    return null;
+  }
+
   @override
   Future<CustomerUserModel> loginWithPhone({
     required String phone,
   }) async {
     try {
+      final fcmToken = await _resolveFcmToken();
+      final payload = <String, dynamic>{
+        'phone': phone,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
+      };
       debugPrint('🌍 API Request -> POST ${ApiEndpoints.login}');
-      debugPrint('🌍 API Payload -> {"phone": "$phone"}');
+      debugPrint('🌍 API Payload -> $payload');
       
       final response = await dio.post(
         ApiEndpoints.login,
@@ -107,7 +124,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           headers: {'Content-Type': 'application/json'},
           validateStatus: (status) => true, // Handle all status codes (401, 402, 403, 404, 500, etc.)
         ),
-        data: {'phone': phone},
+        data: payload,
       );
 
       debugPrint('✅ API Response -> Status: ${response.statusCode}');
@@ -221,13 +238,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String otp,
   }) async {
     try {
+      final fcmToken = await _resolveFcmToken();
+      final payload = <String, dynamic>{
+        'phone': phone,
+        'otp': otp,
+        if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
+      };
       debugPrint('🌍 API Request -> POST ${ApiEndpoints.verifyOtp}');
-      debugPrint('🌍 API Payload -> {"phone": "$phone", "otp": "$otp"}');
+      debugPrint('🌍 API Payload -> $payload');
       
       final response = await dio.post(
         ApiEndpoints.verifyOtp,
         options: Options(headers: {'Content-Type': 'application/json'}),
-        data: {'phone': phone, 'otp': otp},
+        data: payload,
       );
 
       debugPrint('✅ API Response -> Status: ${response.statusCode}');
@@ -315,12 +338,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String phone,
     required String address,
   }) async {
+    final fcmToken = await _resolveFcmToken();
     final payload = {
       'firstName': firstName,
       'lastName': lastName,
       'email': email,
       'phone': phone,
       'address': address,
+      if (fcmToken != null && fcmToken.isNotEmpty) 'fcmToken': fcmToken,
     };
 
     final requestLog = '''

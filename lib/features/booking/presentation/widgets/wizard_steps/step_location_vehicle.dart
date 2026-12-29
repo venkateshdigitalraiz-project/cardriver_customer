@@ -61,7 +61,9 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
   }) {
     final normOrigin = (originAddress ?? '').trim().toLowerCase();
     final normDest = (destinationAddress ?? '').trim().toLowerCase();
-    if (normOrigin.isNotEmpty && normDest.isNotEmpty && normOrigin == normDest) {
+    if (normOrigin.isNotEmpty &&
+        normDest.isNotEmpty &&
+        normOrigin == normDest) {
       return true;
     }
     if (originLat != null &&
@@ -128,7 +130,8 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
         destinationLat != null &&
         destinationLng != null) {
       final activeCharges = flowState.charges ?? ChargesCache.instance.charges;
-      final distanceLimit = activeCharges?.resolveDistanceLimitKm(
+      final distanceLimit =
+          activeCharges?.resolveDistanceLimitKm(
             isOutstation: flowState.request.isOutstation,
             tripType: flowState.request.tripType,
             scheduleHour: flowState.request.scheduleHour,
@@ -199,23 +202,61 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
     }
   }
 
+  void _swapLocations(BuildContext context, BookingFlowState state) {
+    final pickupAddr = state.request.pickupAddress?.trim() ?? '';
+    final dropAddr = state.request.dropAddress?.trim() ?? '';
+
+    if (pickupAddr.isEmpty || dropAddr.isEmpty) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please select both pickup and drop-off locations to swap.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    _pickupController.text = dropAddr;
+    _dropController.text = pickupAddr;
+
+    if (state.request.stopovers.isNotEmpty) {
+      context.read<BookingFlowBloc>().add(
+        UpdateStopoversEvent(
+          stopovers: state.request.stopovers.reversed.toList(),
+          pickupAddress: dropAddr,
+          pickupLat: state.request.dropLat,
+          pickupLng: state.request.dropLng,
+          dropAddress: pickupAddr,
+          dropLat: state.request.pickupLat,
+          dropLng: state.request.pickupLng,
+        ),
+      );
+    } else {
+      context.read<BookingFlowBloc>().add(
+        UpdateLocationVehicleEvent(
+          pickupAddress: dropAddr,
+          pickupLat: state.request.dropLat,
+          pickupLng: state.request.dropLng,
+          dropAddress: pickupAddr,
+          dropLat: state.request.pickupLat,
+          dropLng: state.request.pickupLng,
+        ),
+      );
+    }
+  }
+
   void _onSelectJourneyType(
     BuildContext context,
     BookingFlowState state,
     String nextTripType,
   ) {
     final bool isOutstation = state.request.isOutstation;
-    if (state.request.tripType != nextTripType) {
-      _pickupController.clear();
-      _dropController.clear();
-      context.read<BookingFlowBloc>().add(const ClearLocationEvent());
-    }
 
     context.read<BookingFlowBloc>().add(
-      UpdateTripTypeEvent(
-        isOutstation: isOutstation,
-        tripType: nextTripType,
-      ),
+      UpdateTripTypeEvent(isOutstation: isOutstation, tripType: nextTripType),
     );
   }
 
@@ -434,7 +475,8 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                                     onAddressDetailsSelected: (details) {
                                       if (state.request.scheduleDate == null ||
                                           state.request.scheduleHour == null ||
-                                          state.request.scheduleMinute == null) {
+                                          state.request.scheduleMinute ==
+                                              null) {
                                         ScaffoldMessenger.of(
                                           context,
                                         ).hideCurrentSnackBar();
@@ -467,13 +509,17 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                                             state.charges ??
                                             ChargesCache.instance.charges;
                                         final distanceLimit =
-                                            activeCharges?.resolveDistanceLimitKm(
-                                              isOutstation:
-                                                  state.request.isOutstation,
-                                              tripType: state.request.tripType,
-                                              scheduleHour:
-                                                  state.request.scheduleHour,
-                                            ) ??
+                                            activeCharges
+                                                ?.resolveDistanceLimitKm(
+                                                  isOutstation: state
+                                                      .request
+                                                      .isOutstation,
+                                                  tripType:
+                                                      state.request.tripType,
+                                                  scheduleHour: state
+                                                      .request
+                                                      .scheduleHour,
+                                                ) ??
                                             0.0;
 
                                         if (distanceLimit > 0 &&
@@ -551,6 +597,35 @@ class _StepLocationVehicleState extends State<StepLocationVehicle> {
                           ],
                         ),
                       ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 12,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: Material(
+                        color: AppColors.white,
+                        shape: const CircleBorder(),
+                        elevation: 2,
+                        child: InkWell(
+                          onTap: () => _swapLocations(context, state),
+                          customBorder: const CircleBorder(),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: const Icon(
+                              Icons.swap_vert_rounded,
+                              size: 20,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],

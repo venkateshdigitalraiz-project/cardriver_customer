@@ -1510,15 +1510,6 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
                         ),
                       ),
                     ),
-                    if (booking.paymentId.isNotEmpty)
-                      Text(
-                        booking.paymentId,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: accentColor.withValues(alpha: 0.8),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                   ],
                 ),
               );

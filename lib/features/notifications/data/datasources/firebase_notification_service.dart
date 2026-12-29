@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/storage/app_auth_storage.dart';
 import '../../../../firebase_options.dart';
 import '../models/notification_model.dart';
 
@@ -79,6 +82,37 @@ class FirebaseNotificationService {
   String? _fcmToken;
   String? get fcmToken => _fcmToken;
 
+  /// Syncs the current FCM token to the backend profile if the customer is logged in.
+  Future<void> syncFcmTokenToServer({String? tokenOverride}) async {
+    try {
+      final authToken = await AppAuthStorage.getOrCollectToken();
+      if (authToken.isEmpty) return;
+
+      String? token = tokenOverride ?? _fcmToken;
+      if (token == null || token.isEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        token = prefs.getString('fcm_token');
+      }
+      if (token == null || token.isEmpty) return;
+
+      final dio = Dio();
+      await dio.put(
+        ApiEndpoints.profile,
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $authToken',
+          },
+          validateStatus: (status) => status != null && status < 500,
+        ),
+        data: {'fcmToken': token},
+      );
+      debugPrint('☁️ [FCM] Synced fcmToken to backend user profile');
+    } catch (e) {
+      debugPrint('⚠️ [FCM] Failed to sync fcmToken to server: $e');
+    }
+  }
+
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'high_importance_channel',
     'High Importance Notifications',
@@ -141,6 +175,7 @@ class FirebaseNotificationService {
         debugPrint('🔑 [FCM Token Refreshed] $newToken');
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('fcm_token', newToken);
+        await syncFcmTokenToServer(tokenOverride: newToken);
       });
 
       // 8. Subscribe to common topic channels

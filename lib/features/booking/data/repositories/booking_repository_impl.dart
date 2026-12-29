@@ -72,5 +72,20 @@ class BookingRepositoryImpl implements BookingRepository {
   }) async {
     await remoteDataSource.cancelBooking(bookingId: bookingId, reason: reason);
   }
+
+  @override
+  Future<Map<String, dynamic>> verifyBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    return await remoteDataSource.verifyBookingPayment(
+      bookingId: bookingId,
+      razorpayOrderId: razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpaySignature: razorpaySignature,
+    );
+  }
 }
 

@@ -78,8 +78,10 @@ class ChargesEntity extends Equatable {
     final morning = trip.morningHours;
     final night = trip.nightHours;
 
-    final bool isNight = _isHourInRange(hour, night.timeRange) ||
-        (!_isHourInRange(hour, morning.timeRange) && (hour >= 22 || hour < 6));
+    final bool isNight = night.timeRange.trim().isNotEmpty
+        ? _isHourInRange(hour, night.timeRange)
+        : (morning.timeRange.trim().isNotEmpty &&
+              !_isHourInRange(hour, morning.timeRange));
     final limit = isNight ? night.distanceLimit : morning.distanceLimit;
     if (limit > 0) return limit;
     return chargesLimits.localStationRadiusKm > 0

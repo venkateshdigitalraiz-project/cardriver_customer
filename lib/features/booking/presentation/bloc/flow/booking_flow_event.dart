@@ -81,6 +81,28 @@ class SubmitBookingEvent extends BookingFlowEvent {
   const SubmitBookingEvent();
 }
 
+class VerifyBookingPaymentEvent extends BookingFlowEvent {
+  final String bookingId;
+  final String razorpayOrderId;
+  final String razorpayPaymentId;
+  final String razorpaySignature;
+
+  const VerifyBookingPaymentEvent({
+    required this.bookingId,
+    required this.razorpayOrderId,
+    required this.razorpayPaymentId,
+    required this.razorpaySignature,
+  });
+
+  @override
+  List<Object?> get props => [
+    bookingId,
+    razorpayOrderId,
+    razorpayPaymentId,
+    razorpaySignature,
+  ];
+}
+
 class UpdateTripTypeEvent extends BookingFlowEvent {
   final bool isOutstation;
   final String tripType;

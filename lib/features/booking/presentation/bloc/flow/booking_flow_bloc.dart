@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cardriver_customer/features/booking/domain/usecases/submit_booking_usecase.dart';
 import 'package:cardriver_customer/features/booking/domain/usecases/get_charges_usecase.dart';
 import 'package:cardriver_customer/features/booking/domain/usecases/calculate_fare_usecase.dart';
+import 'package:cardriver_customer/features/booking/domain/usecases/verify_booking_payment_usecase.dart';
 import '../../../../../core/cache/charges_cache.dart';
 import '../../../data/datasources/stopover_local_datasource.dart';
 import '../../../data/models/stopover_model.dart';
@@ -19,13 +20,18 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
   final SubmitBookingUseCase submitBookingUseCase;
   final GetChargesUseCase getChargesUseCase;
   final CalculateFareUseCase calculateFareUseCase;
+  final VerifyBookingPaymentUseCase verifyBookingPaymentUseCase;
   StreamSubscription<ChargesEntity>? _chargesChangedSubscription;
 
   BookingFlowBloc({
     required this.submitBookingUseCase,
     required this.getChargesUseCase,
     required this.calculateFareUseCase,
-  }) : super(BookingFlowState(charges: ChargesCache.instance.charges)) {
+    VerifyBookingPaymentUseCase? verifyBookingPaymentUseCase,
+  }) : verifyBookingPaymentUseCase =
+           verifyBookingPaymentUseCase ??
+           VerifyBookingPaymentUseCase(submitBookingUseCase.repository),
+       super(BookingFlowState(charges: ChargesCache.instance.charges)) {
     on<NextStepEvent>(_onNextStep);
     on<PreviousStepEvent>(_onPreviousStep);
     on<UpdateLocationVehicleEvent>(_onUpdateLocationVehicle);
@@ -34,6 +40,7 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
     on<FetchChargesEvent>(_onFetchCharges);
     on<ChargesUpdatedFromCacheEvent>(_onChargesUpdatedFromCache);
     on<SubmitBookingEvent>(_onSubmitBooking);
+    on<VerifyBookingPaymentEvent>(_onVerifyBookingPayment);
     on<UpdateTripTypeEvent>(_onUpdateTripType);
     on<ClearLocationEvent>(_onClearLocation);
     on<UpdateRapidoChargesEvent>(_onUpdateRapidoCharges);
@@ -56,6 +63,7 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
   @override
   Future<void> close() {
     _chargesChangedSubscription?.cancel();
+    StopoverLocalDataSource().clearStopovers();
     return super.close();
   }
 
@@ -504,9 +512,9 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
               : fareCalc.customerFare;
       final double driverFee = fareCalc.driverEarnings;
       final taxConfig = activeCharges?.chargesLimits.taxConfig;
-      final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? true;
+      final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? false;
       final double gstPct = gstEnabled
-          ? (taxConfig?.driverBookingGstPercentage ?? 5.0)
+          ? (taxConfig?.driverBookingGstPercentage ?? 0.0)
           : 0.0;
       final double taxAmount = gstEnabled ? baseAmount * (gstPct / 100.0) : 0.0;
       final double mainPrice = baseAmount + taxAmount;
@@ -588,16 +596,15 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
       final response = await submitBookingUseCase(payload);
       await StopoverLocalDataSource().clearStopovers();
 
-      // Extract booking details if returned to update estimated fare
+      // Keep estimatedFare as base fare (before GST) so the UI does not double-add GST
       double? finalFare = baseAmount > 0 ? baseAmount : request.estimatedFare;
-      final bookingData = response['booking'] ?? response['data'];
-      if (bookingData is Map<String, dynamic>) {
-        final serverTotal = bookingData['totalAmount'];
-        final serverBase = bookingData['baseAmount'];
-        if (serverTotal is num && serverTotal > 0) {
-          finalFare = serverTotal.toDouble();
-        } else if (serverBase is num && serverBase > 0) {
-          finalFare = serverBase.toDouble();
+      if (finalFare == null || finalFare <= 0) {
+        final bookingData = response['booking'] ?? response['data'];
+        if (bookingData is Map<String, dynamic>) {
+          final serverBase = bookingData['baseAmount'];
+          if (serverBase is num && serverBase > 0) {
+            finalFare = serverBase.toDouble();
+          }
         }
       }
 
@@ -615,6 +622,41 @@ class BookingFlowBloc extends Bloc<BookingFlowEvent, BookingFlowState> {
           .replaceFirst('ServerFailure: ', '')
           .replaceFirst('Failure: ', '');
       emit(state.copyWith(status: BookingFlowStatus.error, errorMessage: msg));
+    }
+  }
+
+  Future<void> _onVerifyBookingPayment(
+    VerifyBookingPaymentEvent event,
+    Emitter<BookingFlowState> emit,
+  ) async {
+    emit(state.copyWith(status: BookingFlowStatus.verifyingPayment));
+    try {
+      final response = await verifyBookingPaymentUseCase(
+        VerifyBookingPaymentParams(
+          bookingId: event.bookingId,
+          razorpayOrderId: event.razorpayOrderId,
+          razorpayPaymentId: event.razorpayPaymentId,
+          razorpaySignature: event.razorpaySignature,
+        ),
+      );
+      emit(
+        state.copyWith(
+          status: BookingFlowStatus.paymentVerified,
+          bookingResponse: response,
+        ),
+      );
+    } catch (e) {
+      final msg = e
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst('ServerFailure: ', '')
+          .replaceFirst('Failure: ', '');
+      emit(
+        state.copyWith(
+          status: BookingFlowStatus.paymentVerifyError,
+          errorMessage: msg,
+        ),
+      );
     }
   }
 

@@ -210,12 +210,8 @@ class _StepScheduleState extends State<StepSchedule> {
     String formatLimit(double limit) =>
         limit % 1 == 0 ? limit.toInt().toString() : limit.toStringAsFixed(1);
 
-    final morningRange = morning.timeRange.isNotEmpty
-        ? morning.timeRange
-        : '06:00-22:00';
-    final nightRange = night.timeRange.isNotEmpty
-        ? night.timeRange
-        : '22:00-06:00';
+    final morningRange = morning.timeRange.trim();
+    final nightRange = night.timeRange.trim();
 
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -252,7 +248,9 @@ class _StepScheduleState extends State<StepSchedule> {
               _buildSlotLimitRow(
                 icon: Icons.wb_sunny_rounded,
                 iconColor: Colors.orange.shade600,
-                label: 'Morning ($morningRange)',
+                label: morningRange.isNotEmpty
+                    ? 'Morning ($morningRange)'
+                    : 'Morning',
                 limitText: 'Max ${formatLimit(morning.distanceLimit)} km',
               ),
             if (morning.distanceLimit > 0 && night.distanceLimit > 0)
@@ -261,7 +259,7 @@ class _StepScheduleState extends State<StepSchedule> {
               _buildSlotLimitRow(
                 icon: Icons.nightlight_round,
                 iconColor: Colors.indigo.shade500,
-                label: 'Night ($nightRange)',
+                label: nightRange.isNotEmpty ? 'Night ($nightRange)' : 'Night',
                 limitText: 'Max ${formatLimit(night.distanceLimit)} km',
               ),
             if (!hasSlotLimits && localRadiusKm > 0)

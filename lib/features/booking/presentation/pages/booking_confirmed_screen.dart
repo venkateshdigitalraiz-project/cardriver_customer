@@ -8,11 +8,13 @@ import '../../domain/entities/booking_request_entity.dart';
 class BookingConfirmedScreen extends StatelessWidget {
   final BookingRequestEntity request;
   final String? bookingId;
+  final num? totalAmount;
 
   const BookingConfirmedScreen({
     super.key,
     required this.request,
     this.bookingId,
+    this.totalAmount,
   });
 
   @override
@@ -138,9 +140,18 @@ class BookingConfirmedScreen extends StatelessWidget {
                           _buildDetailRow(
                             icon: Icons.currency_rupee,
                             title: 'Price',
-                            value: request.estimatedFare != null
-                                ? '₹${request.estimatedFare!.round()}'
-                                : 'Not provided',
+                            value: () {
+                              final num? amount =
+                                  (totalAmount != null && totalAmount! > 0)
+                                  ? totalAmount
+                                  : request.estimatedFare;
+                              if (amount == null || amount <= 0) {
+                                return 'Not provided';
+                              }
+                              return amount % 1 == 0
+                                  ? '₹${amount.toInt()}'
+                                  : '₹${amount.toStringAsFixed(2)}';
+                            }(),
                             valueColor: Colors.green.shade800,
                           ),
                         ],

@@ -12,6 +12,7 @@ class StartRazorpayPaymentEvent extends BookingPaymentEvent {
   final double amountInInr;
   final String currency;
   final String bookingId;
+  final String? orderId;
   final String description;
   final String? prefillContact;
   final String? prefillEmail;
@@ -21,6 +22,7 @@ class StartRazorpayPaymentEvent extends BookingPaymentEvent {
     required this.amountInInr,
     required this.currency,
     required this.bookingId,
+    this.orderId,
     this.description = 'Driver Booking Payment',
     this.prefillContact,
     this.prefillEmail,
@@ -32,6 +34,7 @@ class StartRazorpayPaymentEvent extends BookingPaymentEvent {
     amountInInr,
     currency,
     bookingId,
+    orderId,
     description,
     prefillContact,
     prefillEmail,

@@ -16,6 +16,21 @@ class JobsRepositoryImpl implements JobsRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> verifyJobPayment({
+    required String jobId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    return await remoteDataSource.verifyJobPayment(
+      jobId: jobId,
+      razorpayOrderId: razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId,
+      razorpaySignature: razorpaySignature,
+    );
+  }
+
+  @override
   Future<UserJobListResponseEntity> getMyJobs({
     int page = 1,
     int limit = 10,

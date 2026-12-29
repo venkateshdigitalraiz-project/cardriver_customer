@@ -24,6 +24,10 @@ class BookingPaymentBloc
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
     if (isClosed) return;
     final paymentId = (response.paymentId ?? '').trim();
+    debugPrint(
+      '✅ [BookingPaymentBloc] Razorpay Success -> '
+      'paymentId=$paymentId, orderId=${response.orderId}, signature=${response.signature}',
+    );
     if (paymentId.isEmpty) {
       add(
         const RazorpayPaymentFailedEvent(
@@ -123,6 +127,8 @@ class BookingPaymentBloc
       'currency': event.currency.isNotEmpty ? event.currency : 'INR',
       'name': 'Drivonix',
       'description': event.description,
+      if (event.orderId != null && event.orderId!.trim().isNotEmpty)
+        'order_id': event.orderId!.trim(),
       'retry': {'enabled': true, 'max_count': 1},
       'theme': {'color': '#FFB800'},
       if ((event.prefillContact ?? '').isNotEmpty ||

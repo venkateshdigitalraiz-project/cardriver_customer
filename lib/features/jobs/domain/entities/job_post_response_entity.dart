@@ -11,6 +11,7 @@ class JobPostDataEntity extends Equatable {
   final String jobType;
   final String status;
   final double paymentAmount;
+  final String? razorpayOrderId;
   final String? createdAt;
 
   const JobPostDataEntity({
@@ -24,10 +25,19 @@ class JobPostDataEntity extends Equatable {
     required this.jobType,
     required this.status,
     required this.paymentAmount,
+    this.razorpayOrderId,
     this.createdAt,
   });
 
   factory JobPostDataEntity.fromJson(Map<String, dynamic> json) {
+    final String? orderId =
+        json['razorpayOrderId']?.toString() ??
+        json['orderId']?.toString() ??
+        (json['razorpayOrder'] is Map
+            ? json['razorpayOrder']['id']?.toString()
+            : null) ??
+        (json['order'] is Map ? json['order']['id']?.toString() : null);
+
     return JobPostDataEntity(
       id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
       jobId: json['jobId']?.toString() ??
@@ -41,6 +51,7 @@ class JobPostDataEntity extends Equatable {
       jobType: json['jobType']?.toString() ?? 'full_time',
       status: json['status']?.toString() ?? 'active',
       paymentAmount: (json['paymentAmount'] as num?)?.toDouble() ?? 0.0,
+      razorpayOrderId: orderId,
       createdAt: json['createdAt']?.toString(),
     );
   }
@@ -57,6 +68,7 @@ class JobPostDataEntity extends Equatable {
         jobType,
         status,
         paymentAmount,
+        razorpayOrderId,
         createdAt,
       ];
 }
@@ -74,10 +86,18 @@ class JobPostResponseEntity extends Equatable {
 
   factory JobPostResponseEntity.fromJson(Map<String, dynamic> json) {
     JobPostDataEntity? jobData;
+    Map<String, dynamic>? rawMap;
     if (json['data'] != null && json['data'] is Map<String, dynamic>) {
-      jobData = JobPostDataEntity.fromJson(json['data'] as Map<String, dynamic>);
+      rawMap = Map<String, dynamic>.from(json['data'] as Map<String, dynamic>);
     } else if (json['job'] != null && json['job'] is Map<String, dynamic>) {
-      jobData = JobPostDataEntity.fromJson(json['job'] as Map<String, dynamic>);
+      rawMap = Map<String, dynamic>.from(json['job'] as Map<String, dynamic>);
+    }
+    if (rawMap != null) {
+      rawMap['razorpayOrderId'] ??= json['razorpayOrderId'];
+      rawMap['orderId'] ??= json['orderId'];
+      rawMap['razorpayOrder'] ??= json['razorpayOrder'];
+      rawMap['order'] ??= json['order'];
+      jobData = JobPostDataEntity.fromJson(rawMap);
     }
 
     return JobPostResponseEntity(

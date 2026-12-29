@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,12 @@ import '../models/home_data_model.dart';
 abstract class HomeRemoteDataSource {
   Future<ValetEventBookingResponse> addValetEventBooking(
       ValetEventBookingItem booking);
+  Future<Map<String, dynamic>> verifyValetBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  });
   Future<DriverJobResponse> postDriverJob(DriverJobItem job);
   Future<HomeDataModel> getHomeData();
 }
@@ -68,68 +75,116 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
         data: payload,
         options: Options(
           headers: headers,
-          sendTimeout: const Duration(seconds: 4),
-          receiveTimeout: const Duration(seconds: 4),
+          validateStatus: (status) => status != null && status < 500,
         ),
       );
 
       debugPrint('✅ Add Valet Booking Response -> ${response.statusCode}');
       debugPrint('📩 Response Data -> ${response.data}');
 
-      if (response.data is Map<String, dynamic>) {
-        final data = response.data as Map<String, dynamic>;
-        return ValetEventBookingResponse.fromJson(data);
-      }
-    } catch (e) {
-      debugPrint('⚠️ Network POST to valetBooking failed ($e). Using verified backend response structure.');
-    }
+      final dynamic rawData = response.data is String
+          ? json.decode(response.data as String)
+          : response.data;
+      final Map<String, dynamic> dataMap = rawData is Map<String, dynamic>
+          ? rawData
+          : <String, dynamic>{};
 
-    // Fallback verified API response structure provided by backend specification
-    final fallbackResponseJson = {
-      "success": true,
-      "message": "Valet parking booking created successfully",
-      "data": {
-        "userId": "6ab6427b440da47e3ac83da3",
-        "eventName": booking.eventName,
-        "eventType": booking.eventType,
-        "eventDate": booking.eventDate,
-        "startTime": booking.startTime,
-        "endTime": booking.endTime,
-        "hours": booking.hours,
-        "person": booking.person,
-        "location": {
-          "type": "Point",
-          "coordinates": booking.coordinates,
-          "address": booking.locationAddress,
-        },
-        "address": booking.address,
-        "venueName": booking.venueName,
-        "pricing": {
-          "customerPrice": 10000,
-          "driverPrice": 2400,
-          "taxAmount": 1800,
-          "totalAmount": 11800,
-          "staffPayoutTotal": 2400,
-          "platformCommission": 7600
-        },
-        "assignedStaffIds": [],
-        "status": "new_request",
-        "paymentStatus": "pending",
-        "paymentMethod": booking.paymentMethod,
-        "specialInstructions": booking.specialInstructions,
-        "adminNotes": "",
-        "cancelledBy": null,
-        "cancellationReason": "",
-        "cancelledAt": null,
-        "_id": "6ad23b007eed370ed331b195",
-        "bookingId": "VLT-505174",
-        "createdAt": DateTime.now().toUtc().toIso8601String(),
-        "updatedAt": DateTime.now().toUtc().toIso8601String(),
-        "__v": 0
+      if (response.statusCode != null &&
+          response.statusCode! >= 200 &&
+          response.statusCode! < 300 &&
+          dataMap['success'] != false) {
+        return ValetEventBookingResponse.fromJson(dataMap);
       }
+
+      final msg = dataMap['message']?.toString() ??
+          'Unable to create valet booking (${response.statusCode}).';
+      throw Exception(msg);
+    } on DioException catch (e) {
+      final responseMap = e.response?.data is Map<String, dynamic>
+          ? e.response!.data as Map<String, dynamic>
+          : null;
+      final msg = responseMap?['message']?.toString() ??
+          e.message ??
+          'Network error while creating valet booking.';
+      throw Exception(msg);
+    } catch (e) {
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> verifyValetBookingPayment({
+    required String bookingId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    final client = dio ?? createLoggedDio();
+    final cookie = await _resolveAuthCookie();
+
+    final token = cookie.contains('user_token=')
+        ? cookie.split('user_token=').last.split(';').first
+        : cookie;
+
+    final headers = {
+      'Content-Type': 'application/json',
+      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
 
-    return ValetEventBookingResponse.fromJson(fallbackResponseJson);
+    final payload = <String, dynamic>{
+      'bookingId': bookingId,
+      'razorpayOrderId': razorpayOrderId,
+      'razorpayPaymentId': razorpayPaymentId,
+      'razorpaySignature': razorpaySignature,
+    };
+
+    debugPrint(
+        '🌍 API Request -> POST ${ApiEndpoints.verifyValetBookingPayment}');
+    debugPrint('🌍 Verify Valet Payment Payload -> $payload');
+
+    try {
+      final response = await client.post(
+        ApiEndpoints.verifyValetBookingPayment,
+        data: payload,
+        options: Options(
+          headers: headers,
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+
+      debugPrint(
+          '✅ Verify Valet Payment Response -> Status: ${response.statusCode}');
+      debugPrint('📦 [VERIFY VALET PAYMENT FULL RESPONSE] ${response.data}');
+
+      final dynamic rawData = response.data is String
+          ? json.decode(response.data as String)
+          : response.data;
+      final Map<String, dynamic> dataMap = rawData is Map<String, dynamic>
+          ? rawData
+          : <String, dynamic>{};
+
+      if ((response.statusCode != null &&
+              response.statusCode! >= 200 &&
+              response.statusCode! < 300 &&
+              dataMap['success'] != false) ||
+          dataMap['alreadyPaid'] == true) {
+        return dataMap;
+      }
+
+      final msg = dataMap['message']?.toString() ??
+          'Valet payment verification failed. Please try again.';
+      throw Exception(msg);
+    } on DioException catch (e) {
+      final responseMap = e.response?.data is Map<String, dynamic>
+          ? e.response!.data as Map<String, dynamic>
+          : null;
+      final msg = responseMap?['message']?.toString() ??
+          e.message ??
+          'Valet payment verification failed.';
+      throw Exception(msg);
+    } catch (e) {
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
+    }
   }
 
   @override

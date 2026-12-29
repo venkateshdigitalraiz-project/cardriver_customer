@@ -4,16 +4,24 @@ import '../../../../core/cache/charges_cache.dart';
 import '../../../booking/domain/entities/charges_entity.dart';
 import '../../../booking/domain/usecases/get_charges_usecase.dart';
 import '../../domain/usecases/post_user_job_usecase.dart';
+import '../../domain/usecases/verify_job_payment_usecase.dart';
 import 'post_job_event.dart';
 import 'post_job_state.dart';
 
 class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
   final PostUserJobUseCase postUserJobUseCase;
+  final VerifyJobPaymentUseCase verifyJobPaymentUseCase;
   final GetChargesUseCase? getChargesUseCase;
   StreamSubscription<ChargesEntity>? _chargesChangedSubscription;
 
-  PostJobBloc({required this.postUserJobUseCase, this.getChargesUseCase})
-    : super(
+  PostJobBloc({
+    required this.postUserJobUseCase,
+    VerifyJobPaymentUseCase? verifyJobPaymentUseCase,
+    this.getChargesUseCase,
+  }) : verifyJobPaymentUseCase =
+           verifyJobPaymentUseCase ??
+           VerifyJobPaymentUseCase(postUserJobUseCase.repository),
+       super(
         PostJobState(
           permanentJobs:
               ChargesCache.instance.charges?.permanentJobs ?? const [],
@@ -44,6 +52,8 @@ class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
     });
     on<SubmitJobPostEvent>(_onSubmitJobPost);
     on<ResetJobPostEvent>(_onResetJobPost);
+    on<VerifyJobPaymentEvent>(_onVerifyJobPayment);
+    on<ResetJobPaymentVerificationEvent>(_onResetJobPaymentVerification);
 
     _chargesChangedSubscription = ChargesCache.instance.onChargesChanged.listen(
       (charges) {
@@ -117,6 +127,65 @@ class PostJobBloc extends Bloc<PostJobEvent, PostJobState> {
   }
 
   void _onResetJobPost(ResetJobPostEvent event, Emitter<PostJobState> emit) {
-    emit(const PostJobState());
+    emit(
+      PostJobState(
+        permanentJobs: state.permanentJobs,
+        jobPostingFee: state.jobPostingFee,
+      ),
+    );
+  }
+
+  Future<void> _onVerifyJobPayment(
+    VerifyJobPaymentEvent event,
+    Emitter<PostJobState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        isVerifyingPayment: true,
+        paymentVerified: false,
+        clearPaymentVerifyError: true,
+      ),
+    );
+
+    try {
+      final result = await verifyJobPaymentUseCase(
+        VerifyJobPaymentParams(
+          jobId: event.jobId,
+          razorpayOrderId: event.razorpayOrderId,
+          razorpayPaymentId: event.razorpayPaymentId,
+          razorpaySignature: event.razorpaySignature,
+        ),
+      );
+      emit(
+        state.copyWith(
+          isVerifyingPayment: false,
+          paymentVerified: true,
+          paymentVerifyResponse: result,
+        ),
+      );
+    } catch (e) {
+      final msg = e.toString().replaceAll('Exception: ', '');
+      emit(
+        state.copyWith(
+          isVerifyingPayment: false,
+          paymentVerified: false,
+          paymentVerifyError: msg,
+        ),
+      );
+    }
+  }
+
+  void _onResetJobPaymentVerification(
+    ResetJobPaymentVerificationEvent event,
+    Emitter<PostJobState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        isVerifyingPayment: false,
+        paymentVerified: false,
+        clearPaymentVerifyError: true,
+        clearPaymentVerifyResponse: true,
+      ),
+    );
   }
 }

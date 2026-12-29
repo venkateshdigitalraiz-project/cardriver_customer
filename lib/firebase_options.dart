@@ -22,26 +22,26 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBvtvOKWHImzzkLKYN2eAuLBG1wMS4hm80',
-    appId: '1:538470397018:android:8a5cfe2d11216f0c399463',
-    messagingSenderId: '538470397018',
-    projectId: 'driverbooking-4b700',
-    storageBucket: 'driverbooking-4b700.firebasestorage.app',
+    apiKey: 'AIzaSyAgHTXaLpeY9Av6E4lCb2eoilxbIfN_aIo',
+    appId: '1:1079703962866:android:d4b43654a9464923dabc6b',
+    messagingSenderId: '1079703962866',
+    projectId: 'drivonix-bf486',
+    storageBucket: 'drivonix-bf486.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBvtvOKWHImzzkLKYN2eAuLBG1wMS4hm80',
-    appId: '1:538470397018:android:8a5cfe2d11216f0c399463',
-    messagingSenderId: '538470397018',
-    projectId: 'driverbooking-4b700',
-    storageBucket: 'driverbooking-4b700.firebasestorage.app',
+    apiKey: 'AIzaSyAgHTXaLpeY9Av6E4lCb2eoilxbIfN_aIo',
+    appId: '1:1079703962866:android:d4b43654a9464923dabc6b',
+    messagingSenderId: '1079703962866',
+    projectId: 'drivonix-bf486',
+    storageBucket: 'drivonix-bf486.firebasestorage.app',
   );
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBvtvOKWHImzzkLKYN2eAuLBG1wMS4hm80',
-    appId: '1:538470397018:android:8a5cfe2d11216f0c399463',
-    messagingSenderId: '538470397018',
-    projectId: 'driverbooking-4b700',
-    storageBucket: 'driverbooking-4b700.firebasestorage.app',
+    apiKey: 'AIzaSyAgHTXaLpeY9Av6E4lCb2eoilxbIfN_aIo',
+    appId: '1:1079703962866:android:d4b43654a9464923dabc6b',
+    messagingSenderId: '1079703962866',
+    projectId: 'drivonix-bf486',
+    storageBucket: 'drivonix-bf486.firebasestorage.app',
   );
 }

@@ -15,6 +15,22 @@ class SubmitValetEventBooking extends HomeEvent {
 
 class ResetValetBookingSubmission extends HomeEvent {}
 
+class VerifyValetPaymentEvent extends HomeEvent {
+  final String bookingId;
+  final String razorpayOrderId;
+  final String razorpayPaymentId;
+  final String razorpaySignature;
+
+  VerifyValetPaymentEvent({
+    required this.bookingId,
+    required this.razorpayOrderId,
+    required this.razorpayPaymentId,
+    required this.razorpaySignature,
+  });
+}
+
+class ResetValetPaymentVerificationEvent extends HomeEvent {}
+
 class SubmitDriverJobEvent extends HomeEvent {
   final DriverJobItem job;
   SubmitDriverJobEvent(this.job);

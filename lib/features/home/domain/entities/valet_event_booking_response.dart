@@ -60,6 +60,7 @@ class ValetBookingResponseData extends Equatable {
   final String paymentStatus;
   final String paymentMethod;
   final String specialInstructions;
+  final String? razorpayOrderId;
   final String? createdAt;
   final String? updatedAt;
 
@@ -83,6 +84,7 @@ class ValetBookingResponseData extends Equatable {
     required this.paymentStatus,
     required this.paymentMethod,
     required this.specialInstructions,
+    this.razorpayOrderId,
     this.createdAt,
     this.updatedAt,
   });
@@ -127,6 +129,12 @@ class ValetBookingResponseData extends Equatable {
       paymentMethod: json['paymentMethod']?.toString() ?? 'online',
       specialInstructions: json['specialInstructions']?.toString() ??
           'Guests will arrive in luxury sedans and SUVs. Please maintain uniform valet etiquette.',
+      razorpayOrderId: json['razorpayOrderId']?.toString() ??
+          json['orderId']?.toString() ??
+          (json['razorpayOrder'] is Map
+              ? json['razorpayOrder']['id']?.toString()
+              : null) ??
+          (json['order'] is Map ? json['order']['id']?.toString() : null),
       createdAt: json['createdAt']?.toString() ?? '2026-10-16T14:56:00.443Z',
       updatedAt: json['updatedAt']?.toString() ?? '2026-10-16T14:56:00.443Z',
     );
@@ -153,6 +161,7 @@ class ValetBookingResponseData extends Equatable {
         paymentStatus,
         paymentMethod,
         specialInstructions,
+        razorpayOrderId,
         createdAt,
         updatedAt,
       ];
@@ -170,14 +179,26 @@ class ValetEventBookingResponse extends Equatable {
   });
 
   factory ValetEventBookingResponse.fromJson(Map<String, dynamic> json) {
+    final rawData = json['data'] is Map<String, dynamic>
+        ? Map<String, dynamic>.from(json['data'] as Map<String, dynamic>)
+        : Map<String, dynamic>.from(json);
+    if (rawData['razorpayOrderId'] == null && json['razorpayOrderId'] != null) {
+      rawData['razorpayOrderId'] = json['razorpayOrderId'];
+    }
+    if (rawData['orderId'] == null && json['orderId'] != null) {
+      rawData['orderId'] = json['orderId'];
+    }
+    if (rawData['razorpayOrder'] == null && json['razorpayOrder'] != null) {
+      rawData['razorpayOrder'] = json['razorpayOrder'];
+    }
+    if (rawData['order'] == null && json['order'] != null) {
+      rawData['order'] = json['order'];
+    }
     return ValetEventBookingResponse(
       success: json['success'] == true || json['success'] == null,
       message: json['message']?.toString() ??
           'Valet parking booking created successfully',
-      data: json['data'] is Map<String, dynamic>
-          ? ValetBookingResponseData.fromJson(
-              json['data'] as Map<String, dynamic>)
-          : ValetBookingResponseData.fromJson(json),
+      data: ValetBookingResponseData.fromJson(rawData),
     );
   }
 

@@ -24,12 +24,17 @@ class ApiEndpoints {
 
   // Booking & Jobs
   static const String driverBooking = '$baseUrl/user/driver-booking';
+  static const String verifyDriverBookingPayment =
+      '$driverBooking/verify-payment';
   static String cancelDriverBooking(String bookingId) =>
       '$driverBooking/$bookingId';
   static const String driverBookingReview = '$baseUrl/driver/bookings/review';
   static const String userJobs = '$baseUrl/user/jobs';
+  static const String verifyUserJobPayment = '$userJobs/verify-payment';
   static const String driverJob = '$baseUrl/user/driver-job';
   static const String valetBooking = '$baseUrl/user/valet-booking';
+  static const String verifyValetBookingPayment =
+      '$valetBooking/verify-payment';
   static const String charges = '$baseUrl/common/charges';
 
   // Profile & Home

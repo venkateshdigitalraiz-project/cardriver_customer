@@ -9,6 +9,10 @@ abstract class HomeState extends Equatable {
   final bool valetSubmitSuccess;
   final String? valetErrorMessage;
   final ValetEventBookingResponse? valetBookingResponse;
+  final bool isVerifyingValetPayment;
+  final bool valetPaymentVerified;
+  final String? valetPaymentVerifyError;
+  final Map<String, dynamic>? valetPaymentVerifyResponse;
 
   // Post for Driver Job
   final bool isSubmittingDriverJob;
@@ -28,6 +32,10 @@ abstract class HomeState extends Equatable {
     this.valetSubmitSuccess = false,
     this.valetErrorMessage,
     this.valetBookingResponse,
+    this.isVerifyingValetPayment = false,
+    this.valetPaymentVerified = false,
+    this.valetPaymentVerifyError,
+    this.valetPaymentVerifyResponse,
     this.isSubmittingDriverJob = false,
     this.driverJobSubmitSuccess = false,
     this.driverJobErrorMessage,
@@ -44,6 +52,10 @@ abstract class HomeState extends Equatable {
     bool? valetSubmitSuccess,
     String? valetErrorMessage,
     ValetEventBookingResponse? valetBookingResponse,
+    bool? isVerifyingValetPayment,
+    bool? valetPaymentVerified,
+    String? valetPaymentVerifyError,
+    Map<String, dynamic>? valetPaymentVerifyResponse,
     bool? isSubmittingDriverJob,
     bool? driverJobSubmitSuccess,
     String? driverJobErrorMessage,
@@ -54,6 +66,8 @@ abstract class HomeState extends Equatable {
     String? homeDataErrorMessage,
     bool clearError = false,
     bool clearResponse = false,
+    bool clearValetPaymentVerifyError = false,
+    bool clearValetPaymentVerifyResponse = false,
     bool clearDriverJobError = false,
     bool clearDriverJobResponse = false,
     bool clearHomeError = false,
@@ -66,6 +80,10 @@ abstract class HomeState extends Equatable {
         valetSubmitSuccess,
         valetErrorMessage,
         valetBookingResponse,
+        isVerifyingValetPayment,
+        valetPaymentVerified,
+        valetPaymentVerifyError,
+        valetPaymentVerifyResponse,
         isSubmittingDriverJob,
         driverJobSubmitSuccess,
         driverJobErrorMessage,
@@ -84,6 +102,10 @@ class HomeInitial extends HomeState {
     super.valetSubmitSuccess = false,
     super.valetErrorMessage,
     super.valetBookingResponse,
+    super.isVerifyingValetPayment = false,
+    super.valetPaymentVerified = false,
+    super.valetPaymentVerifyError,
+    super.valetPaymentVerifyResponse,
     super.isSubmittingDriverJob = false,
     super.driverJobSubmitSuccess = false,
     super.driverJobErrorMessage,
@@ -101,6 +123,10 @@ class HomeInitial extends HomeState {
     bool? valetSubmitSuccess,
     String? valetErrorMessage,
     ValetEventBookingResponse? valetBookingResponse,
+    bool? isVerifyingValetPayment,
+    bool? valetPaymentVerified,
+    String? valetPaymentVerifyError,
+    Map<String, dynamic>? valetPaymentVerifyResponse,
     bool? isSubmittingDriverJob,
     bool? driverJobSubmitSuccess,
     String? driverJobErrorMessage,
@@ -111,6 +137,8 @@ class HomeInitial extends HomeState {
     String? homeDataErrorMessage,
     bool clearError = false,
     bool clearResponse = false,
+    bool clearValetPaymentVerifyError = false,
+    bool clearValetPaymentVerifyResponse = false,
     bool clearDriverJobError = false,
     bool clearDriverJobResponse = false,
     bool clearHomeError = false,
@@ -124,6 +152,16 @@ class HomeInitial extends HomeState {
       valetBookingResponse: clearResponse
           ? null
           : (valetBookingResponse ?? this.valetBookingResponse),
+      isVerifyingValetPayment:
+          isVerifyingValetPayment ?? this.isVerifyingValetPayment,
+      valetPaymentVerified:
+          valetPaymentVerified ?? this.valetPaymentVerified,
+      valetPaymentVerifyError: clearValetPaymentVerifyError
+          ? null
+          : (valetPaymentVerifyError ?? this.valetPaymentVerifyError),
+      valetPaymentVerifyResponse: clearValetPaymentVerifyResponse
+          ? null
+          : (valetPaymentVerifyResponse ?? this.valetPaymentVerifyResponse),
       isSubmittingDriverJob:
           isSubmittingDriverJob ?? this.isSubmittingDriverJob,
       driverJobSubmitSuccess:

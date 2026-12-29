@@ -16,6 +16,7 @@ import '../../features/booking/presentation/pages/booking_details_page.dart';
 import '../../features/booking/presentation/pages/booking_wizard_screen.dart';
 import '../../features/booking/presentation/pages/my_bookings_page.dart';
 import '../../features/booking/presentation/pages/rate_trip_page.dart';
+import '../../features/booking/presentation/pages/searching_driver_page.dart';
 import '../../features/drivers/domain/entities/driver_search_type.dart';
 import '../../features/drivers/presentation/pages/driver_list_screen.dart';
 import '../../features/jobs/domain/entities/user_job_entity.dart';
@@ -75,6 +76,7 @@ class AppRoutes {
   static const String jobDetails = '/job-details';
   static const String jobDetailsWithParam = '/job-details/:jobId';
   static const String rateTrip = '/rate-trip';
+  static const String searchingDriver = '/searching-driver';
   static const String referAndEarn = '/refer-and-earn';
   static const String userWallet = '/user-wallet';
 }
@@ -89,6 +91,7 @@ class AppRouteNames {
   static const String bookingWizard = 'bookingWizard';
   static const String addStopover = 'addStopover';
   static const String bookingConfirmed = 'bookingConfirmed';
+  static const String searchingDriver = 'searchingDriver';
   static const String bookingDetails = 'bookingDetails';
   static const String rateTrip = 'rateTrip';
   static const String referAndEarn = 'referAndEarn';
@@ -128,7 +131,16 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.main,
           name: AppRouteNames.main,
-          builder: (context, state) => const MainPage(),
+          builder: (context, state) {
+            int initialTab = 0;
+            if (state.extra is int) {
+              initialTab = state.extra as int;
+            } else if (state.extra is Map) {
+              final tabVal = (state.extra as Map)['tab'];
+              if (tabVal is int) initialTab = tabVal;
+            }
+            return MainPage(initialTab: initialTab);
+          },
         ),
         GoRoute(
           path: AppRoutes.login,
@@ -218,10 +230,17 @@ class AppRouter {
           builder: (context, state) {
             BookingRequestEntity? request;
             String? bookingId;
+            num? totalAmount;
             if (state.extra is Map<String, dynamic>) {
               final map = state.extra as Map<String, dynamic>;
               request = map['request'] as BookingRequestEntity?;
               bookingId = map['bookingId']?.toString();
+              final rawTotal = map['totalAmount'];
+              if (rawTotal is num) {
+                totalAmount = rawTotal;
+              } else if (rawTotal != null) {
+                totalAmount = num.tryParse(rawTotal.toString());
+              }
             } else if (state.extra is BookingRequestEntity) {
               request = state.extra as BookingRequestEntity;
             }
@@ -239,6 +258,28 @@ class AppRouter {
             return BookingConfirmedScreen(
               request: fallbackRequest,
               bookingId: bookingId,
+              totalAmount: totalAmount,
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.searchingDriver,
+          name: AppRouteNames.searchingDriver,
+          builder: (context, state) {
+            final extra = state.extra as Map<String, dynamic>?;
+            final request =
+                extra?['request'] as BookingRequestEntity? ??
+                const BookingRequestEntity(
+                  isOutstation: false,
+                  tripType: 'One Way',
+                  pickupAddress: 'Pickup Location',
+                  dropAddress: 'Drop Location',
+                );
+            return SearchingDriverPage(
+              request: request,
+              bookingId: extra?['bookingId']?.toString(),
+              mongoId: extra?['mongoId']?.toString(),
+              totalAmount: extra?['totalAmount'] as num?,
             );
           },
         ),

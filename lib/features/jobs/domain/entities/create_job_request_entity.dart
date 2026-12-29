@@ -38,9 +38,9 @@ class CreateJobRequestEntity extends Equatable {
       'description': description,
       'paymentAmount': paymentAmount,
       'paymentMethod': paymentMethod,
-      'razorpayOrderId': razorpayOrderId,
-      'razorpayPaymentId': razorpayPaymentId,
-      'razorpaySignature': razorpaySignature,
+      if (razorpayOrderId.isNotEmpty) 'razorpayOrderId': razorpayOrderId,
+      if (razorpayPaymentId.isNotEmpty) 'razorpayPaymentId': razorpayPaymentId,
+      if (razorpaySignature.isNotEmpty) 'razorpaySignature': razorpaySignature,
       'location': location,
       'jobType': jobType,
     };

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,6 +15,7 @@ import '../widgets/booking_map_preview.dart';
 import '../../domain/usecases/submit_booking_usecase.dart';
 import '../../domain/usecases/get_charges_usecase.dart';
 import '../../domain/usecases/calculate_fare_usecase.dart';
+import '../../domain/usecases/cancel_booking_usecase.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/router/app_router.dart';
@@ -31,9 +33,96 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   bool _isSubmitting = false;
   bool _awaitingOnlineBookingSubmit = false;
   String? _lastRazorpayPaymentId;
+  String? _lastRazorpayOrderId;
+  String? _lastRazorpaySignature;
   DateTime? _lastSubmitTime;
   String? _pendingBookingId;
+  String? _pendingMongoId;
+  String? _pendingRazorpayOrderId;
   BookingRequestEntity? _pendingBookingRequest;
+
+  void _showVerifyPaymentRetryDialog(
+    BuildContext context, {
+    required String errorMessage,
+    required String bookingId,
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Payment Verification Failed',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Your Razorpay payment succeeded, but verifying it with the server failed:\n\n$errorMessage',
+              style: const TextStyle(fontSize: 13.5, height: 1.4),
+            ),
+            if (paymentId.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Payment ID: $paymentId',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              setState(() {
+                _isSubmitting = true;
+              });
+              context.read<BookingFlowBloc>().add(
+                VerifyBookingPaymentEvent(
+                  bookingId: bookingId,
+                  razorpayOrderId: orderId,
+                  razorpayPaymentId: paymentId,
+                  razorpaySignature: signature,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.black,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Retry Verification'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _showBookingFailedAfterPaymentDialog(
     BuildContext context, {
@@ -129,13 +218,16 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   }
 
   num _resolveDisplayFare(Map<String, dynamic>? responseData, int baseFare) {
+    if (baseFare > 0) {
+      return baseFare;
+    }
     final candidates = <dynamic>[
-      responseData?['totalAmount'],
+      responseData?['baseAmount'],
       responseData?['price'],
-      if (responseData?['data'] is Map) responseData!['data']['totalAmount'],
+      if (responseData?['data'] is Map) responseData!['data']['baseAmount'],
       if (responseData?['data'] is Map) responseData!['data']['price'],
       if (responseData?['booking'] is Map)
-        responseData!['booking']['totalAmount'],
+        responseData!['booking']['baseAmount'],
       if (responseData?['booking'] is Map) responseData!['booking']['price'],
     ];
     for (final candidate in candidates) {
@@ -153,14 +245,36 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
   }
 
   double _computePayableAmount(BookingFlowState state) {
+    final responseData = state.bookingResponse;
+    final serverTotalCandidates = <dynamic>[
+      responseData?['totalAmount'],
+      if (responseData?['data'] is Map) responseData!['data']['totalAmount'],
+      if (responseData?['data'] is Map &&
+          responseData!['data']['booking'] is Map)
+        responseData['data']['booking']['totalAmount'],
+      if (responseData?['booking'] is Map)
+        responseData!['booking']['totalAmount'],
+    ];
+    for (final candidate in serverTotalCandidates) {
+      if (candidate is num && candidate > 0) {
+        return candidate.toDouble();
+      }
+      if (candidate != null) {
+        final parsed = num.tryParse(candidate.toString());
+        if (parsed != null && parsed > 0) {
+          return parsed.toDouble();
+        }
+      }
+    }
+
     final baseFare = state.request.estimatedFare?.round() ?? 0;
-    final num fareNum = _resolveDisplayFare(state.bookingResponse, baseFare);
+    final num fareNum = _resolveDisplayFare(responseData, baseFare);
 
     final activeCharges = state.charges ?? ChargesCache.instance.charges;
     final taxConfig = activeCharges?.chargesLimits.taxConfig;
-    final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? true;
+    final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? false;
     final double gstPct = gstEnabled
-        ? (taxConfig?.driverBookingGstPercentage ?? 5.0)
+        ? (taxConfig?.driverBookingGstPercentage ?? 0.0)
         : 0.0;
     final double tax = gstEnabled ? fareNum * (gstPct / 100.0) : 0.0;
     final double mainPrice = fareNum + tax;
@@ -216,44 +330,61 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
         listenWhen: (previous, current) => previous.status != current.status,
         listener: (context, paymentState) {
           if (paymentState.status == BookingPaymentStatus.success) {
-            _lastRazorpayPaymentId = paymentState.paymentId;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  paymentState.paymentId != null &&
-                          paymentState.paymentId!.isNotEmpty
-                      ? 'Payment successful (${paymentState.paymentId}). Confirming booking...'
-                      : 'Payment successful. Confirming booking...',
-                ),
-                backgroundColor: Colors.green.shade700,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
+            final paymentId = paymentState.paymentId ?? '';
+            final orderId =
+                (paymentState.orderId?.trim().isNotEmpty ?? false)
+                ? paymentState.orderId!.trim()
+                : (_pendingRazorpayOrderId ?? '');
+            final signature = paymentState.signature ?? '';
+            final bookingId = _pendingBookingId ?? paymentState.bookingId ?? '';
+
+            _lastRazorpayPaymentId = paymentId;
+            _lastRazorpayOrderId = orderId;
+            _lastRazorpaySignature = signature;
+
             context.read<BookingPaymentBloc>().add(
               const ResetBookingPaymentEvent(),
             );
-            if (_awaitingOnlineBookingSubmit) {
-              setState(() {
-                _isSubmitting = true;
-              });
-              context.read<BookingFlowBloc>().add(SubmitBookingEvent());
-            } else {
-              if (_isSubmitting) {
-                setState(() {
-                  _isSubmitting = false;
-                });
-              }
-              final bookingState = context.read<BookingFlowBloc>().state;
-              context.go(
-                AppRoutes.bookingConfirmed,
-                extra: {
-                  'request': _pendingBookingRequest ?? bookingState.request,
-                  'bookingId': _pendingBookingId ?? paymentState.bookingId,
-                },
-              );
-            }
+
+            setState(() {
+              _isSubmitting = true;
+            });
+
+            debugPrint(
+              '🔐 [BookingWizard] Dispatching VerifyBookingPaymentEvent -> '
+              'bookingId=$bookingId, razorpayOrderId=$orderId, '
+              'razorpayPaymentId=$paymentId, razorpaySignature=$signature',
+            );
+
+            context.read<BookingFlowBloc>().add(
+              VerifyBookingPaymentEvent(
+                bookingId: bookingId,
+                razorpayOrderId: orderId,
+                razorpayPaymentId: paymentId,
+                razorpaySignature: signature,
+              ),
+            );
           } else if (paymentState.status == BookingPaymentStatus.failure) {
             _awaitingOnlineBookingSubmit = false;
+            final unpaidId = _pendingMongoId ?? _pendingBookingId;
+            _pendingBookingId = null;
+            _pendingMongoId = null;
+            _pendingRazorpayOrderId = null;
+
+            if (unpaidId != null && unpaidId.isNotEmpty) {
+              try {
+                final cancelUC = context.read<CancelBookingUseCase>();
+                unawaited(
+                  cancelUC(
+                    CancelBookingParams(
+                      bookingId: unpaidId,
+                      reason: 'Online payment cancelled or failed',
+                    ),
+                  ).catchError((_) {}),
+                );
+              } catch (_) {}
+            }
+
             if (_isSubmitting) {
               setState(() {
                 _isSubmitting = false;
@@ -292,19 +423,163 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
               }
             }
 
+            if (state.status == BookingFlowStatus.paymentVerifyError) {
+              if (_isSubmitting) {
+                setState(() {
+                  _isSubmitting = false;
+                });
+              }
+              _showVerifyPaymentRetryDialog(
+                context,
+                errorMessage:
+                    state.errorMessage ?? 'Unable to verify payment.',
+                bookingId: _pendingBookingId ?? '',
+                orderId: _lastRazorpayOrderId ?? _pendingRazorpayOrderId ?? '',
+                paymentId: _lastRazorpayPaymentId ?? '',
+                signature: _lastRazorpaySignature ?? '',
+              );
+              return;
+            }
+
+            if (state.status == BookingFlowStatus.paymentVerified) {
+              final resp = state.bookingResponse;
+              final bool alreadyPaid = resp?['alreadyPaid'] == true;
+              final String? serverMsg = resp?['message']?.toString();
+              final Map<String, dynamic>? respData =
+                  resp?['data'] is Map<String, dynamic>
+                  ? resp!['data'] as Map<String, dynamic>
+                  : null;
+
+              final verifiedRequest = _pendingBookingRequest ?? state.request;
+              final verifiedBookingId =
+                  _pendingBookingId ?? respData?['bookingId']?.toString();
+              final verifiedMongoId =
+                  _pendingMongoId ?? respData?['bookingMongoId']?.toString();
+              _pendingBookingId = null;
+              _pendingMongoId = null;
+              _pendingRazorpayOrderId = null;
+              _lastRazorpayPaymentId = null;
+              _lastRazorpayOrderId = null;
+              _lastRazorpaySignature = null;
+              _awaitingOnlineBookingSubmit = false;
+
+              if (_isSubmitting) {
+                setState(() {
+                  _isSubmitting = false;
+                });
+              }
+
+              if (alreadyPaid) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      (serverMsg != null && serverMsg.trim().isNotEmpty)
+                          ? serverMsg
+                          : 'Payment is already verified',
+                    ),
+                    backgroundColor: AppColors.darkGreen,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+
+              context.go(
+                AppRoutes.searchingDriver,
+                extra: {
+                  'request': verifiedRequest,
+                  'bookingId': verifiedBookingId,
+                  'mongoId': verifiedMongoId,
+                  'totalAmount': _computePayableAmount(state),
+                },
+              );
+              return;
+            }
+
             if (state.status == BookingFlowStatus.success) {
-              final bookingData =
-                  state.bookingResponse?['booking'] ??
-                  state.bookingResponse?['data'];
+              final rawResp = state.bookingResponse;
+              final bookingData = rawResp?['booking'] ?? rawResp?['data'];
               String? bookingId;
+              String? mongoId;
+              String? serverOrderId;
               if (bookingData is Map<String, dynamic>) {
                 bookingId =
                     bookingData['bookingId']?.toString() ??
                     bookingData['_id']?.toString();
+                mongoId = bookingData['_id']?.toString();
+                serverOrderId =
+                    bookingData['razorpayOrderId']?.toString() ??
+                    bookingData['orderId']?.toString() ??
+                    (bookingData['razorpayOrder'] is Map
+                        ? bookingData['razorpayOrder']['id']?.toString()
+                        : null) ??
+                    (bookingData['order'] is Map
+                        ? bookingData['order']['id']?.toString()
+                        : null);
               }
+              bookingId ??= rawResp?['bookingId']?.toString();
+              serverOrderId ??=
+                  rawResp?['razorpayOrderId']?.toString() ??
+                  rawResp?['orderId']?.toString() ??
+                  (rawResp?['razorpayOrder'] is Map
+                      ? rawResp!['razorpayOrder']['id']?.toString()
+                      : null) ??
+                  (rawResp?['order'] is Map
+                      ? rawResp!['order']['id']?.toString()
+                      : null);
+
+              debugPrint(
+                '🧾 [BookingWizard] Extracted -> '
+                'bookingId=$bookingId, mongoId=$mongoId, serverOrderId=$serverOrderId',
+              );
 
               _pendingBookingId = bookingId;
+              _pendingMongoId = mongoId;
+              _pendingRazorpayOrderId = serverOrderId;
               _pendingBookingRequest = state.request;
+
+              final bool isRazorpaySelected =
+                  state.request.paymentMethod == 'razorpay';
+              final paymentConfig =
+                  (state.charges ?? ChargesCache.instance.charges)
+                      ?.paymentConfig;
+              final double payableAmount = _computePayableAmount(state);
+
+              if (isRazorpaySelected && payableAmount > 0) {
+                if (paymentConfig != null &&
+                    paymentConfig.isEnabled &&
+                    paymentConfig.provider.toLowerCase() == 'razorpay' &&
+                    paymentConfig.keyId.trim().isNotEmpty) {
+                  context.read<BookingPaymentBloc>().add(
+                    StartRazorpayPaymentEvent(
+                      keyId: paymentConfig.keyId,
+                      amountInInr: payableAmount,
+                      currency: paymentConfig.currency,
+                      bookingId: bookingId ?? '',
+                      orderId: serverOrderId,
+                      description: bookingId != null && bookingId.isNotEmpty
+                          ? 'Booking #$bookingId'
+                          : 'Driver Booking Payment',
+                    ),
+                  );
+                  return;
+                }
+                if (_isSubmitting) {
+                  setState(() {
+                    _isSubmitting = false;
+                  });
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text(
+                      'Razorpay is not configured on this server (/api/common/charges).',
+                    ),
+                    backgroundColor: Colors.red.shade600,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                return;
+              }
+
               _awaitingOnlineBookingSubmit = false;
               _lastRazorpayPaymentId = null;
 
@@ -315,8 +590,13 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
               }
 
               context.go(
-                AppRoutes.bookingConfirmed,
-                extra: {'request': state.request, 'bookingId': bookingId},
+                AppRoutes.searchingDriver,
+                extra: {
+                  'request': state.request,
+                  'bookingId': bookingId,
+                  'mongoId': mongoId,
+                  'totalAmount': payableAmount,
+                },
               );
             } else if (state.status == BookingFlowStatus.error &&
                 state.errorMessage != null) {
@@ -353,9 +633,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
             final activeCharges =
                 state.charges ?? ChargesCache.instance.charges;
             final taxConfig = activeCharges?.chargesLimits.taxConfig;
-            final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? true;
+            final bool gstEnabled = taxConfig?.driverBookingGstEnabled ?? false;
             final double gstPct = gstEnabled
-                ? (taxConfig?.driverBookingGstPercentage ?? 5.0)
+                ? (taxConfig?.driverBookingGstPercentage ?? 0.0)
                 : 0.0;
             final String formattedGstPct = gstPct % 1 == 0
                 ? gstPct.toInt().toString()
@@ -847,7 +1127,8 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     ),
                   ),
 
-                  if (state.status == BookingFlowStatus.submitting)
+                  if (state.status == BookingFlowStatus.submitting ||
+                      state.status == BookingFlowStatus.verifyingPayment)
                     Container(
                       color: Colors.black.withValues(alpha: 0.3),
                       child: const Center(
@@ -873,6 +1154,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
     String selectedMethod = state.request.paymentMethod == 'cash'
         ? 'cash'
         : 'razorpay';
+    final double payableAmount = _computePayableAmount(state);
+    final String formattedPayable = payableAmount % 1 == 0
+        ? payableAmount.toInt().toString()
+        : payableAmount.toStringAsFixed(2);
 
     showModalBottomSheet<void>(
       context: context,
@@ -909,10 +1194,10 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Column(
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            const Text(
                               'Select Payment Method',
                               style: TextStyle(
                                 fontSize: 18,
@@ -920,12 +1205,19 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                                 color: AppColors.black,
                               ),
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
-                              'Choose how you would like to pay',
+                              payableAmount > 0
+                                  ? 'Total Payable: ₹$formattedPayable'
+                                  : 'Choose how you would like to pay',
                               style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black54,
+                                fontSize: 12.5,
+                                fontWeight: payableAmount > 0
+                                    ? FontWeight.w700
+                                    : FontWeight.normal,
+                                color: payableAmount > 0
+                                    ? AppColors.darkGreen
+                                    : Colors.black54,
                               ),
                             ),
                           ],
@@ -1009,17 +1301,9 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
 
                             setState(() {
                               _isSubmitting = true;
-                              _awaitingOnlineBookingSubmit = true;
+                              _awaitingOnlineBookingSubmit = false;
                             });
-                            context.read<BookingPaymentBloc>().add(
-                              StartRazorpayPaymentEvent(
-                                keyId: paymentConfig.keyId,
-                                amountInInr: payableAmount,
-                                currency: paymentConfig.currency,
-                                bookingId: '',
-                                description: 'Driver Booking Payment',
-                              ),
-                            );
+                            bookingBloc.add(SubmitBookingEvent());
                             return;
                           }
                         }
@@ -1040,8 +1324,12 @@ class _BookingWizardScreenState extends State<BookingWizardScreen> {
                       ),
                       child: Text(
                         selectedMethod == 'razorpay'
-                            ? 'Proceed to Pay Online'
-                            : 'Confirm Cash Booking',
+                            ? (payableAmount > 0
+                                  ? 'Proceed to Pay Online • ₹$formattedPayable'
+                                  : 'Proceed to Pay Online')
+                            : (payableAmount > 0
+                                  ? 'Confirm Cash Booking • ₹$formattedPayable'
+                                  : 'Confirm Cash Booking'),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,

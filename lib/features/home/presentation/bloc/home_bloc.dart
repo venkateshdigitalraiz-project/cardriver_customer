@@ -5,23 +5,32 @@ import '../../data/repositories/home_repository_impl.dart';
 import '../../domain/usecases/add_valet_event_booking_usecase.dart';
 import '../../domain/usecases/get_home_data_usecase.dart';
 import '../../domain/usecases/post_driver_job_usecase.dart';
+import '../../domain/usecases/verify_valet_payment_usecase.dart';
 import '../../../profile/domain/usecases/open_whatsapp_helpline_usecase.dart';
 import 'home_event.dart';
 import 'home_state.dart';
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final AddValetEventBookingUseCase addValetEventBookingUseCase;
+  final VerifyValetPaymentUseCase verifyValetPaymentUseCase;
   final PostDriverJobUseCase postDriverJobUseCase;
   final GetHomeDataUseCase getHomeDataUseCase;
   final OpenWhatsAppHelplineUseCase openWhatsAppHelplineUseCase;
 
   HomeBloc({
     AddValetEventBookingUseCase? addValetEventBookingUseCase,
+    VerifyValetPaymentUseCase? verifyValetPaymentUseCase,
     PostDriverJobUseCase? postDriverJobUseCase,
     GetHomeDataUseCase? getHomeDataUseCase,
     OpenWhatsAppHelplineUseCase? openWhatsAppHelplineUseCase,
   })  : addValetEventBookingUseCase = addValetEventBookingUseCase ??
             AddValetEventBookingUseCase(
+              HomeRepositoryImpl(
+                remoteDataSource: HomeRemoteDataSourceImpl(),
+              ),
+            ),
+        verifyValetPaymentUseCase = verifyValetPaymentUseCase ??
+            VerifyValetPaymentUseCase(
               HomeRepositoryImpl(
                 remoteDataSource: HomeRemoteDataSourceImpl(),
               ),
@@ -47,6 +56,8 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
     on<SubmitValetEventBooking>(_onSubmitValetEventBooking);
     on<ResetValetBookingSubmission>(_onResetValetBookingSubmission);
+    on<VerifyValetPaymentEvent>(_onVerifyValetPayment);
+    on<ResetValetPaymentVerificationEvent>(_onResetValetPaymentVerification);
     on<SubmitDriverJobEvent>(_onSubmitDriverJob);
     on<ResetDriverJobSubmissionEvent>(_onResetDriverJobSubmission);
     on<LoadHomeDataRequested>(_onLoadHomeDataRequested);
@@ -122,6 +133,56 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       valetSubmitSuccess: false,
       clearError: true,
       clearResponse: true,
+      isVerifyingValetPayment: false,
+      valetPaymentVerified: false,
+      clearValetPaymentVerifyError: true,
+      clearValetPaymentVerifyResponse: true,
+    ));
+  }
+
+  Future<void> _onVerifyValetPayment(
+    VerifyValetPaymentEvent event,
+    Emitter<HomeState> emit,
+  ) async {
+    emit(state.copyWith(
+      isVerifyingValetPayment: true,
+      valetPaymentVerified: false,
+      clearValetPaymentVerifyError: true,
+    ));
+
+    try {
+      final result = await verifyValetPaymentUseCase(
+        VerifyValetPaymentParams(
+          bookingId: event.bookingId,
+          razorpayOrderId: event.razorpayOrderId,
+          razorpayPaymentId: event.razorpayPaymentId,
+          razorpaySignature: event.razorpaySignature,
+        ),
+      );
+      emit(state.copyWith(
+        isVerifyingValetPayment: false,
+        valetPaymentVerified: true,
+        valetPaymentVerifyResponse: result,
+      ));
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      emit(state.copyWith(
+        isVerifyingValetPayment: false,
+        valetPaymentVerified: false,
+        valetPaymentVerifyError: msg,
+      ));
+    }
+  }
+
+  void _onResetValetPaymentVerification(
+    ResetValetPaymentVerificationEvent event,
+    Emitter<HomeState> emit,
+  ) {
+    emit(state.copyWith(
+      isVerifyingValetPayment: false,
+      valetPaymentVerified: false,
+      clearValetPaymentVerifyError: true,
+      clearValetPaymentVerifyResponse: true,
     ));
   }
 

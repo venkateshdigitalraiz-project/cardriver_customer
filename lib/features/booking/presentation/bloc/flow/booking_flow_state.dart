@@ -2,7 +2,16 @@ import 'package:equatable/equatable.dart';
 import '../../../domain/entities/booking_request_entity.dart';
 import '../../../domain/entities/charges_entity.dart';
 
-enum BookingFlowStatus { initial, updating, submitting, success, error }
+enum BookingFlowStatus {
+  initial,
+  updating,
+  submitting,
+  success,
+  verifyingPayment,
+  paymentVerified,
+  paymentVerifyError,
+  error,
+}
 
 class BookingFlowState extends Equatable {
   final int currentStep;

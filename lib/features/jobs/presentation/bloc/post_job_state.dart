@@ -11,6 +11,10 @@ class PostJobState extends Equatable {
   final List<PermanentJobChargeEntity> permanentJobs;
   final double jobPostingFee;
   final bool isLoadingCharges;
+  final bool isVerifyingPayment;
+  final bool paymentVerified;
+  final String? paymentVerifyError;
+  final Map<String, dynamic>? paymentVerifyResponse;
 
   const PostJobState({
     this.status = PostJobStatus.initial,
@@ -19,6 +23,10 @@ class PostJobState extends Equatable {
     this.permanentJobs = const [],
     this.jobPostingFee = 0.0,
     this.isLoadingCharges = false,
+    this.isVerifyingPayment = false,
+    this.paymentVerified = false,
+    this.paymentVerifyError,
+    this.paymentVerifyResponse,
   });
 
   bool get isLoading => status == PostJobStatus.loading;
@@ -32,8 +40,14 @@ class PostJobState extends Equatable {
     List<PermanentJobChargeEntity>? permanentJobs,
     double? jobPostingFee,
     bool? isLoadingCharges,
+    bool? isVerifyingPayment,
+    bool? paymentVerified,
+    String? paymentVerifyError,
+    Map<String, dynamic>? paymentVerifyResponse,
     bool clearError = false,
     bool clearResponse = false,
+    bool clearPaymentVerifyError = false,
+    bool clearPaymentVerifyResponse = false,
   }) {
     return PostJobState(
       status: status ?? this.status,
@@ -42,6 +56,14 @@ class PostJobState extends Equatable {
       permanentJobs: permanentJobs ?? this.permanentJobs,
       jobPostingFee: jobPostingFee ?? this.jobPostingFee,
       isLoadingCharges: isLoadingCharges ?? this.isLoadingCharges,
+      isVerifyingPayment: isVerifyingPayment ?? this.isVerifyingPayment,
+      paymentVerified: paymentVerified ?? this.paymentVerified,
+      paymentVerifyError: clearPaymentVerifyError
+          ? null
+          : (paymentVerifyError ?? this.paymentVerifyError),
+      paymentVerifyResponse: clearPaymentVerifyResponse
+          ? null
+          : (paymentVerifyResponse ?? this.paymentVerifyResponse),
     );
   }
 
@@ -53,6 +75,10 @@ class PostJobState extends Equatable {
         permanentJobs,
         jobPostingFee,
         isLoadingCharges,
+        isVerifyingPayment,
+        paymentVerified,
+        paymentVerifyError,
+        paymentVerifyResponse,
       ];
 }
 

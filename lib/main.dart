@@ -65,6 +65,9 @@ void main() async {
 
   // Initialize Firebase and local push notification engine safely
   await FirebaseNotificationService.instance.initialize();
+  if (isLoggedIn) {
+    unawaited(FirebaseNotificationService.instance.syncFcmTokenToServer());
+  }
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
