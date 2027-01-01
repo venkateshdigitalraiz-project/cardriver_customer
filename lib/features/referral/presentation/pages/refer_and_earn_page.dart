@@ -290,8 +290,9 @@ class _ReferAndEarnPageState extends State<ReferAndEarnPage> {
                             final link = ApiEndpoints.referralShareLink(
                               referral.referralCode,
                             );
-                            final shareText =
-                                'Hey! Book drivers and rides effortlessly on Drivonix. Use my referral code ${referral.referralCode} to get a special discount: $link';
+                            final shareText = referral.referralCode.isNotEmpty
+                                ? 'Hey! Book reliable drivers and rides effortlessly on Drivonix.\n\nUse my referral code: ${referral.referralCode}\nDownload the app here: $link'
+                                : 'Hey! Book reliable drivers and rides effortlessly on Drivonix.\n\nDownload the app here: $link';
                             context
                                 .read<ReferralBloc>()
                                 .add(ShareReferralEvent(shareText));

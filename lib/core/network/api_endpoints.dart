@@ -41,13 +41,16 @@ class ApiEndpoints {
   static const String profile = '$baseUrl/user/profile';
   static const String userHome = '$baseUrl/user/home';
   static const String userWallet = '$baseUrl/user/wallet';
+  static const String driverSupport = '$baseUrl/driver/support';
 
   // Settings & Banners
   static const String settings = '$baseUrl/user/settings';
   static const String serverBaseUrl = _host;
-  static const String shareLink = 'https://drivonix.co.in/join';
-  static String referralShareLink(String code) =>
-      code.isNotEmpty ? '$shareLink?ref=$code' : shareLink;
+  static const String shareLink =
+      'https://play.google.com/store/apps/details?id=com.drivonix.user';
+  static String referralShareLink(String code) => code.isNotEmpty
+      ? '$shareLink&referrer=${Uri.encodeComponent(code)}'
+      : shareLink;
 
   /// Helper to convert relative server paths (like /uploads/xyz.jpg) to full URLs
   static String resolveImageUrl(String? path) {
