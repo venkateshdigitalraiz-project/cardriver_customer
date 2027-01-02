@@ -4,7 +4,9 @@ import '../../domain/entities/ticket_entity.dart';
 class TicketsState extends Equatable {
   final bool isLoading;
   final bool isLoadingMore;
+  final bool isLoadingMessages;
   final bool isSubmitting;
+  final bool isReplying;
   final bool hasMore;
   final int currentPage;
   final String selectedStatus;
@@ -16,7 +18,9 @@ class TicketsState extends Equatable {
   const TicketsState({
     this.isLoading = false,
     this.isLoadingMore = false,
+    this.isLoadingMessages = false,
     this.isSubmitting = false,
+    this.isReplying = false,
     this.hasMore = false,
     this.currentPage = 1,
     this.selectedStatus = 'All',
@@ -29,7 +33,9 @@ class TicketsState extends Equatable {
   TicketsState copyWith({
     bool? isLoading,
     bool? isLoadingMore,
+    bool? isLoadingMessages,
     bool? isSubmitting,
+    bool? isReplying,
     bool? hasMore,
     int? currentPage,
     String? selectedStatus,
@@ -43,7 +49,9 @@ class TicketsState extends Equatable {
     return TicketsState(
       isLoading: isLoading ?? this.isLoading,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      isLoadingMessages: isLoadingMessages ?? this.isLoadingMessages,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      isReplying: isReplying ?? this.isReplying,
       hasMore: hasMore ?? this.hasMore,
       currentPage: currentPage ?? this.currentPage,
       selectedStatus: selectedStatus ?? this.selectedStatus,
@@ -58,15 +66,17 @@ class TicketsState extends Equatable {
 
   @override
   List<Object?> get props => [
-    isLoading,
-    isLoadingMore,
-    isSubmitting,
-    hasMore,
-    currentPage,
-    selectedStatus,
-    searchQuery,
-    tickets,
-    errorMessage,
-    submitSuccessMessage,
-  ];
+        isLoading,
+        isLoadingMore,
+        isLoadingMessages,
+        isSubmitting,
+        isReplying,
+        hasMore,
+        currentPage,
+        selectedStatus,
+        searchQuery,
+        tickets,
+        errorMessage,
+        submitSuccessMessage,
+      ];
 }

@@ -174,11 +174,17 @@ class CustomerSocketService {
       _bookingStatusUpdatedController =
       StreamController<BookingStatusUpdatedSocketData>.broadcast();
 
+  final StreamController<dynamic> _supportNewMessageController =
+      StreamController<dynamic>.broadcast();
+
   Stream<TripCompletedSocketData> get onTripCompleted =>
       _tripCompletedController.stream;
 
   Stream<BookingStatusUpdatedSocketData> get onBookingStatusUpdated =>
       _bookingStatusUpdatedController.stream;
+
+  Stream<dynamic> get onSupportNewMessage =>
+      _supportNewMessageController.stream;
 
   bool get isConnected => _socket?.connected ?? false;
 
@@ -345,6 +351,13 @@ class CustomerSocketService {
           }
         });
       }
+
+      socket.on('support:new_message', (data) {
+        debugPrint('💬 [CustomerSocketService] Event "support:new_message": $data');
+        if (!_supportNewMessageController.isClosed) {
+          _supportNewMessageController.add(data);
+        }
+      });
 
       socket.connect();
       _socket = socket;

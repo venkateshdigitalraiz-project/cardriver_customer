@@ -18,6 +18,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/cache/charges_cache.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/services/socket_service.dart';
+import '../../../tickets/data/datasources/tickets_remote_datasource.dart';
+import '../../../tickets/data/repositories/tickets_repository_impl.dart';
+import '../../../tickets/domain/usecases/create_support_ticket_usecase.dart';
+import '../../../tickets/domain/usecases/get_tickets_usecase.dart';
+import '../../../tickets/presentation/bloc/tickets_bloc.dart';
+import '../../../tickets/presentation/bloc/tickets_event.dart';
+import '../../../tickets/presentation/bloc/tickets_state.dart';
 
 class BookingDetailsPage extends StatelessWidget {
   final String bookingId;
@@ -84,7 +91,9 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
         RefreshBookingDetail(widget.bookingId),
       );
       _openRateTripPage(
-        bookingId: data.bookingId.isNotEmpty ? data.bookingId : widget.bookingId,
+        bookingId: data.bookingId.isNotEmpty
+            ? data.bookingId
+            : widget.bookingId,
         driverName: data.driverName ?? '',
         totalAmount: data.totalAmount,
       );
@@ -290,7 +299,8 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
                     if (booking.startOtp.isNotEmpty &&
                         booking.statusGroup != 'Cancelled' &&
                         booking.statusGroup != 'Completed' &&
-                        booking.bookingStatus.toLowerCase() != 'trip_completed') ...[
+                        booking.bookingStatus.toLowerCase() !=
+                            'trip_completed') ...[
                       _buildOtpTicket(context, booking.startOtp),
                       const SizedBox(height: 14),
                     ],
@@ -301,11 +311,17 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
 
                     // Driver Return Option / Trip Inclusion Card
                     if (booking.driverReturnOption.isNotEmpty ||
-                        ((booking.serviceType.toLowerCase().contains('outstation') ||
-                                booking.tripType.toLowerCase().contains('outstation')) &&
+                        ((booking.serviceType.toLowerCase().contains(
+                                  'outstation',
+                                ) ||
+                                booking.tripType.toLowerCase().contains(
+                                  'outstation',
+                                )) &&
                             (booking.tripType.toLowerCase().contains('round') ||
                                 booking.returnDate != null ||
-                                booking.tripType.toLowerCase().contains('two_way')))) ...[
+                                booking.tripType.toLowerCase().contains(
+                                  'two_way',
+                                )))) ...[
                       _buildDriverReturnOptionCard(booking),
                       const SizedBox(height: 14),
                     ],
@@ -316,7 +332,8 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
 
                     // Rate Driver Card (if trip completed)
                     if (booking.statusGroup == 'Completed' ||
-                        booking.bookingStatus.toLowerCase() == 'trip_completed') ...[
+                        booking.bookingStatus.toLowerCase() ==
+                            'trip_completed') ...[
                       if (!booking.isUserRated) ...[
                         _buildRateDriverCard(context, booking),
                         const SizedBox(height: 14),
@@ -336,6 +353,10 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
 
                     // Timestamps & Meta Info
                     _buildMetaInfoSection(context, booking),
+                    const SizedBox(height: 16),
+
+                    // Raise Complaint / Support Ticket Card
+                    _buildComplaintTicketCard(context, booking),
                     const SizedBox(height: 20),
 
                     // // Contextual Action Buttons
@@ -365,8 +386,13 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
 
     List<String> options = List<String>.from(booking.driverReturnOption);
     if (options.isEmpty && (isOutstation && isRoundTrip)) {
-      final cachedNote =
-          ChargesCache.instance.charges?.outstation.roundTrip.note.trim();
+      final cachedNote = ChargesCache
+          .instance
+          .charges
+          ?.outstation
+          .roundTrip
+          .note
+          .trim();
       final defaultNote = (cachedNote != null && cachedNote.isNotEmpty)
           ? cachedNote
           : 'inclusive with food and room';
@@ -412,13 +438,12 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
               isRapido
                   ? Icons.two_wheeler_rounded
                   : (isOutstationRoundTrip
-                      ? Icons.hotel_rounded
-                      : (optionTitle.toLowerCase().contains('train')
-                          ? Icons.train_rounded
-                          : Icons.directions_bus_filled_rounded)),
+                        ? Icons.hotel_rounded
+                        : (optionTitle.toLowerCase().contains('train')
+                              ? Icons.train_rounded
+                              : Icons.directions_bus_filled_rounded)),
               size: 20,
-              color:
-                  isRapido ? AppColors.darkOrange : AppColors.textPrimary,
+              color: isRapido ? AppColors.darkOrange : AppColors.textPrimary,
             ),
           ),
           const SizedBox(width: 12),
@@ -436,9 +461,7 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
-                        color: isRapido
-                            ? AppColors.darkOrange
-                            : AppColors.hint,
+                        color: isRapido ? AppColors.darkOrange : AppColors.hint,
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -1156,7 +1179,10 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
     );
   }
 
-  Widget _buildRateDriverCard(BuildContext context, BookingDetailEntity booking) {
+  Widget _buildRateDriverCard(
+    BuildContext context,
+    BookingDetailEntity booking,
+  ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -1237,21 +1263,24 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
                 ),
               ),
               onPressed: () {
-                context.pushNamed(
-                  AppRouteNames.rateTrip,
-                  extra: {
-                    'bookingId': booking.id,
-                    'driverName': booking.driverName,
-                    'vehicleInfo': booking.driverVehicle,
-                    'tripInfo': '${booking.bookingMode} • ${booking.serviceType}',
-                  },
-                ).then((rated) {
-                  if (rated == true && context.mounted) {
-                    context.read<BookingDetailBloc>().add(
+                context
+                    .pushNamed(
+                      AppRouteNames.rateTrip,
+                      extra: {
+                        'bookingId': booking.id,
+                        'driverName': booking.driverName,
+                        'vehicleInfo': booking.driverVehicle,
+                        'tripInfo':
+                            '${booking.bookingMode} • ${booking.serviceType}',
+                      },
+                    )
+                    .then((rated) {
+                      if (rated == true && context.mounted) {
+                        context.read<BookingDetailBloc>().add(
                           RefreshBookingDetail(booking.id),
                         );
-                  }
-                });
+                      }
+                    });
               },
             ),
           ),
@@ -1266,14 +1295,16 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
       decoration: BoxDecoration(
         color: AppColors.secondary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.secondary.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.3)),
       ),
       child: const Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.check_circle_rounded, color: AppColors.secondary, size: 18),
+          Icon(
+            Icons.check_circle_rounded,
+            color: AppColors.secondary,
+            size: 18,
+          ),
           SizedBox(width: 8),
           Text(
             'Trip Rated • Thank you for your feedback!',
@@ -1558,17 +1589,23 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
           if (booking.driverArrivedAt != null)
             _buildItemRow(
               'Driver Arrived',
-              DateFormat('MMM dd, yyyy • hh:mm a').format(booking.driverArrivedAt!),
+              DateFormat(
+                'MMM dd, yyyy • hh:mm a',
+              ).format(booking.driverArrivedAt!),
             ),
           if (booking.tripStartedAt != null)
             _buildItemRow(
               'Trip Started',
-              DateFormat('MMM dd, yyyy • hh:mm a').format(booking.tripStartedAt!),
+              DateFormat(
+                'MMM dd, yyyy • hh:mm a',
+              ).format(booking.tripStartedAt!),
             ),
           if (booking.tripCompletedAt != null)
             _buildItemRow(
               'Trip Completed',
-              DateFormat('MMM dd, yyyy • hh:mm a').format(booking.tripCompletedAt!),
+              DateFormat(
+                'MMM dd, yyyy • hh:mm a',
+              ).format(booking.tripCompletedAt!),
             ),
           if (booking.userNotes.isNotEmpty)
             _buildItemRow('Special Instructions', booking.userNotes),
@@ -1674,9 +1711,7 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: isDiscount
-                  ? AppColors.secondary
-                  : AppColors.textPrimary,
+              color: isDiscount ? AppColors.secondary : AppColors.textPrimary,
             ),
           ),
         ],
@@ -1849,4 +1884,800 @@ class _BookingDetailsViewState extends State<_BookingDetailsView> {
   //     ),
   //   );
   // }
+
+  Widget _buildComplaintTicketCard(
+    BuildContext context,
+    BookingDetailEntity booking,
+  ) {
+    final displayBookingId = booking.bookingId.isNotEmpty
+        ? booking.bookingId
+        : booking.id;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white,
+            AppColors.primaryLight.withValues(alpha: 0.55),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: AppColors.primaryGradient,
+                  borderRadius: BorderRadius.circular(13),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.28),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.support_agent_rounded,
+                  color: Colors.white,
+                  size: 23,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Need Help with this Ride?',
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            displayBookingId,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          '24/7 Customer Support',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.hint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Facing an issue with the driver, fare, or pickup? Raise a complaint ticket and our team will resolve it quickly.',
+            style: TextStyle(
+              fontSize: 12.5,
+              color: AppColors.textSecondary,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            height: 48,
+            decoration: BoxDecoration(
+              gradient: AppColors.primaryGradient,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ElevatedButton.icon(
+              onPressed: () => _openComplaintTicketSheet(context, booking),
+              icon: const Icon(
+                Icons.confirmation_number_outlined,
+                size: 18,
+                color: Colors.white,
+              ),
+              label: const Text(
+                'Raise Complaint Ticket',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openComplaintTicketSheet(
+    BuildContext context,
+    BookingDetailEntity booking,
+  ) {
+    final displayBookingId = booking.bookingId.isNotEmpty
+        ? booking.bookingId
+        : booking.id;
+    final getTicketsUseCase = context.read<GetTicketsUseCase>();
+    final createSupportTicketUseCase = context
+        .read<CreateSupportTicketUseCase>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return BlocProvider<TicketsBloc>(
+          create: (_) => TicketsBloc(
+            getTicketsUseCase: getTicketsUseCase,
+            createSupportTicketUseCase: createSupportTicketUseCase,
+          ),
+          child: _BookingComplaintBottomSheet(
+            bookingId: displayBookingId,
+            onSubmittedSuccess: (message) {
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(message),
+                  backgroundColor: AppColors.secondary,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BookingComplaintCategoryOption {
+  final String label;
+  final IconData icon;
+
+  const _BookingComplaintCategoryOption(this.label, this.icon);
+}
+
+class _BookingComplaintBottomSheet extends StatefulWidget {
+  final String bookingId;
+  final ValueChanged<String>? onSubmittedSuccess;
+
+  const _BookingComplaintBottomSheet({
+    required this.bookingId,
+    this.onSubmittedSuccess,
+  });
+
+  @override
+  State<_BookingComplaintBottomSheet> createState() =>
+      _BookingComplaintBottomSheetState();
+}
+
+class _BookingComplaintBottomSheetState
+    extends State<_BookingComplaintBottomSheet> {
+  static const List<_BookingComplaintCategoryOption> _categories = [
+    _BookingComplaintCategoryOption(
+      'Driver Support',
+      Icons.support_agent_rounded,
+    ),
+    _BookingComplaintCategoryOption(
+      'Driver Behavior',
+      Icons.person_off_rounded,
+    ),
+    _BookingComplaintCategoryOption(
+      'Driver Late / No-Show',
+      Icons.timer_off_rounded,
+    ),
+    _BookingComplaintCategoryOption(
+      'Fare & Payment',
+      Icons.account_balance_wallet_rounded,
+    ),
+    _BookingComplaintCategoryOption(
+      'Route / Pickup Issue',
+      Icons.wrong_location_rounded,
+    ),
+    _BookingComplaintCategoryOption('Safety & Emergency', Icons.shield_rounded),
+    _BookingComplaintCategoryOption('Other', Icons.help_outline_rounded),
+  ];
+
+  static const List<String> _priorities = ['Normal', 'High', 'Urgent'];
+
+  String _selectedCategory = 'Driver Support';
+  String _selectedPriority = 'Normal';
+  final TextEditingController _subjectController = TextEditingController();
+  final TextEditingController _messageController = TextEditingController();
+  String? _subjectError;
+  String? _messageError;
+  String? _apiError;
+
+  @override
+  void dispose() {
+    _subjectController.dispose();
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  void _handleSubmit() {
+    final subject = _subjectController.text.trim();
+    final message = _messageController.text.trim();
+    final bookingId = widget.bookingId.trim();
+
+    setState(() {
+      _subjectError = subject.isEmpty ? 'Please enter a subject' : null;
+      _messageError = message.isEmpty ? 'Please enter your message' : null;
+      _apiError = null;
+    });
+    if (_subjectError != null || _messageError != null) return;
+
+    context.read<TicketsBloc>().add(
+      CreateSupportTicketEvent(
+        category: _selectedCategory,
+        subject: subject,
+        message: message,
+        bookingId: bookingId.isEmpty ? null : bookingId,
+        priority: _selectedPriority,
+      ),
+    );
+  }
+
+  Color _priorityColor(String priority) {
+    switch (priority.toLowerCase()) {
+      case 'normal':
+        return AppColors.secondary;
+      case 'high':
+        return AppColors.error;
+      case 'urgent':
+        return const Color(0xFF9333EA);
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required IconData prefixIcon,
+    String? errorText,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.5),
+      errorText: errorText,
+      prefixIcon: Icon(prefixIcon, color: AppColors.primary, size: 20),
+      filled: true,
+      fillColor: AppColors.background,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.border.withValues(alpha: 0.85)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.error),
+      ),
+    );
+  }
+
+  Widget _buildLabel(String text, {bool required = false}) {
+    return Row(
+      children: [
+        Text(
+          text,
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        if (required)
+          const Text(
+            ' *',
+            style: TextStyle(
+              color: AppColors.error,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<TicketsBloc, TicketsState>(
+      listenWhen: (previous, current) =>
+          (current.submitSuccessMessage != null &&
+              previous.submitSuccessMessage != current.submitSuccessMessage) ||
+          (current.errorMessage != null &&
+              previous.errorMessage != current.errorMessage),
+      listener: (context, state) {
+        if (state.submitSuccessMessage != null) {
+          Navigator.of(context).pop();
+          widget.onSubmittedSuccess?.call(state.submitSuccessMessage!);
+        } else if (state.errorMessage != null) {
+          setState(() {
+            _apiError = state.errorMessage;
+          });
+        }
+      },
+      builder: (context, state) {
+        final isSubmitting = state.isSubmitting;
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.9,
+          ),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 10,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primaryLight,
+                        AppColors.primaryLight.withValues(alpha: 0.45),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          gradient: AppColors.primaryGradient,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.support_agent_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Raise Support Ticket',
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Share your issue and our team will help right away.',
+                              style: TextStyle(
+                                color: AppColors.hint,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _buildLabel('Category', required: true),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _categories.map((cat) {
+                    final isSelected = _selectedCategory == cat.label;
+                    return InkWell(
+                      onTap: () =>
+                          setState(() => _selectedCategory = cat.label),
+                      borderRadius: BorderRadius.circular(12),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.background,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.border.withValues(alpha: 0.9),
+                          ),
+                          boxShadow: isSelected
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.25,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              cat.icon,
+                              size: 15,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.textSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              cat.label,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 18),
+                _buildLabel('Priority', required: true),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedPriority,
+                  isExpanded: true,
+                  icon: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.textSecondary,
+                  ),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: AppColors.background,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: AppColors.border.withValues(alpha: 0.85),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                  items: _priorities.map((priority) {
+                    final color = _priorityColor(priority);
+                    return DropdownMenuItem<String>(
+                      value: priority,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            priority,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedPriority = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildLabel('Subject', required: true),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _subjectController,
+                  onChanged: (_) {
+                    if (_subjectError != null) {
+                      setState(() => _subjectError = null);
+                    }
+                  },
+                  decoration: _inputDecoration(
+                    hint: 'e.g. Driver did not arrive at pickup',
+                    prefixIcon: Icons.subject_rounded,
+                    errorText: _subjectError,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildLabel('Message', required: true),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _messageController,
+                  maxLines: 4,
+                  onChanged: (_) {
+                    if (_messageError != null) {
+                      setState(() => _messageError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    hintText:
+                        'Please describe your issue in detail so we can resolve it quickly...',
+                    hintStyle: TextStyle(
+                      color: Colors.grey.shade400,
+                      fontSize: 13.5,
+                    ),
+                    errorText: _messageError,
+                    filled: true,
+                    fillColor: AppColors.background,
+                    contentPadding: const EdgeInsets.all(14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: AppColors.border.withValues(alpha: 0.85),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.primary,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+                if (_apiError != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.error.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: AppColors.error,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _apiError!,
+                            style: const TextStyle(
+                              color: AppColors.error,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: SizedBox(
+                        height: 52,
+                        child: OutlinedButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.textSecondary,
+                            side: BorderSide(
+                              color: AppColors.border.withValues(alpha: 0.9),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: const Text(
+                            'Cancel',
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 3,
+                      child: Container(
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.primaryGradient,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.32),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton.icon(
+                          onPressed: isSubmitting ? null : _handleSubmit,
+                          icon: isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                          label: Text(
+                            isSubmitting ? 'Submitting...' : 'Submit Ticket',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

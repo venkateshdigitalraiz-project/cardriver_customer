@@ -15,4 +15,13 @@ abstract class TicketsRepository {
     String? bookingId,
     required String priority,
   });
+
+  Future<List<TicketMessageEntity>> getTicketMessages({
+    required String ticketId,
+  });
+
+  Future<TicketMessageEntity> replyToTicket({
+    required String ticketId,
+    required String message,
+  });
 }

@@ -1,6 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/ticket_entity.dart';
 import '../../domain/usecases/create_support_ticket_usecase.dart';
+import '../../domain/usecases/get_ticket_messages_usecase.dart';
 import '../../domain/usecases/get_tickets_usecase.dart';
+import '../../domain/usecases/reply_ticket_usecase.dart';
 import 'tickets_event.dart';
 import 'tickets_state.dart';
 
@@ -8,14 +11,20 @@ class TicketsBloc extends Bloc<TicketsEvent, TicketsState> {
   static const int _defaultLimit = 10;
   final GetTicketsUseCase getTicketsUseCase;
   final CreateSupportTicketUseCase createSupportTicketUseCase;
+  final GetTicketMessagesUseCase? getTicketMessagesUseCase;
+  final ReplyTicketUseCase? replyTicketUseCase;
 
   TicketsBloc({
     required this.getTicketsUseCase,
     required this.createSupportTicketUseCase,
+    this.getTicketMessagesUseCase,
+    this.replyTicketUseCase,
   }) : super(const TicketsState(isLoading: true)) {
     on<LoadTicketsEvent>(_onLoadTickets);
     on<LoadMoreTicketsEvent>(_onLoadMoreTickets);
     on<CreateSupportTicketEvent>(_onCreateSupportTicket);
+    on<LoadTicketMessagesEvent>(_onLoadTicketMessages);
+    on<ReplyTicketEvent>(_onReplyTicket);
   }
 
   Future<void> _onLoadTickets(
@@ -41,10 +50,32 @@ class TicketsBloc extends Bloc<TicketsEvent, TicketsState> {
         status: effectiveStatus,
         search: effectiveSearch,
       );
+      final mergedTickets = tickets.map((t) {
+        if (t.replies.isNotEmpty) return t;
+        for (final existing in state.tickets) {
+          if ((existing.id == t.id ||
+                  existing.ticketNumber == t.ticketNumber) &&
+              existing.replies.isNotEmpty) {
+            return TicketEntity(
+              id: t.id,
+              ticketNumber: t.ticketNumber,
+              category: t.category,
+              bookingId: t.bookingId,
+              priority: t.priority,
+              subject: t.subject,
+              message: t.message,
+              status: t.status,
+              createdAt: t.createdAt,
+              replies: existing.replies,
+            );
+          }
+        }
+        return t;
+      }).toList();
       emit(
         state.copyWith(
           isLoading: false,
-          tickets: tickets,
+          tickets: mergedTickets,
           currentPage: event.page,
           hasMore: tickets.length >= event.limit,
         ),
@@ -122,6 +153,85 @@ class TicketsBloc extends Bloc<TicketsEvent, TicketsState> {
       emit(
         state.copyWith(
           isSubmitting: false,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onLoadTicketMessages(
+    LoadTicketMessagesEvent event,
+    Emitter<TicketsState> emit,
+  ) async {
+    if (getTicketMessagesUseCase == null) return;
+    emit(state.copyWith(isLoadingMessages: true, clearError: true));
+    try {
+      final messages = await getTicketMessagesUseCase!(ticketId: event.ticketId);
+      final updatedTickets = state.tickets.map((t) {
+        if (t.id == event.ticketId || t.ticketNumber == event.ticketId) {
+          return TicketEntity(
+            id: t.id,
+            ticketNumber: t.ticketNumber,
+            category: t.category,
+            bookingId: t.bookingId,
+            priority: t.priority,
+            subject: t.subject,
+            message: t.message,
+            status: t.status,
+            createdAt: t.createdAt,
+            replies: messages,
+          );
+        }
+        return t;
+      }).toList();
+      emit(state.copyWith(isLoadingMessages: false, tickets: updatedTickets));
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isLoadingMessages: false,
+          errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onReplyTicket(
+    ReplyTicketEvent event,
+    Emitter<TicketsState> emit,
+  ) async {
+    if (replyTicketUseCase == null) return;
+    emit(state.copyWith(isReplying: true, clearError: true));
+    try {
+      final reply = await replyTicketUseCase!(
+        ticketId: event.ticketId,
+        message: event.message,
+      );
+      final updatedTickets = state.tickets.map((t) {
+        if (t.id == event.ticketId || t.ticketNumber == event.ticketId) {
+          final alreadyExists = t.replies.any(
+            (r) => r.id.isNotEmpty && r.id == reply.id,
+          );
+          if (alreadyExists) return t;
+          return TicketEntity(
+            id: t.id,
+            ticketNumber: t.ticketNumber,
+            category: t.category,
+            bookingId: t.bookingId,
+            priority: t.priority,
+            subject: t.subject,
+            message: t.message,
+            status: t.status,
+            createdAt: t.createdAt,
+            replies: [...t.replies, reply],
+          );
+        }
+        return t;
+      }).toList();
+      emit(state.copyWith(isReplying: false, tickets: updatedTickets));
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isReplying: false,
           errorMessage: e.toString().replaceFirst('Exception: ', ''),
         ),
       );

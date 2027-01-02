@@ -191,51 +191,6 @@ class _SearchingDriverViewState extends State<_SearchingDriverView>
     }
   }
 
-  Future<void> _showCancelledDialogAndExit(BuildContext context) async {
-    final msg = _isOnlinePayment && _displayAmount > 0
-        ? 'Booking Cancelled. Your online payment of ₹${_displayAmount.round()} will be refunded to your original payment method within 5–7 business days.'
-        : 'Booking Cancelled.';
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Row(
-          children: [
-            Icon(Icons.check_circle_outline_rounded, color: AppColors.error),
-            const SizedBox(width: 8),
-            const Text(
-              'Booking Cancelled',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-          ],
-        ),
-        content: Text(
-          msg,
-          style: const TextStyle(fontSize: 13.5, height: 1.45),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.black,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: const Text('Go to Home'),
-          ),
-        ],
-      ),
-    );
-
-    if (context.mounted) {
-      context.go(AppRoutes.main);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -252,7 +207,18 @@ class _SearchingDriverViewState extends State<_SearchingDriverView>
               },
             );
           } else if (state.status == DriverSearchStatus.cancelled) {
-            _showCancelledDialogAndExit(context);
+            final msg = _isOnlinePayment && _displayAmount > 0
+                ? 'Booking Cancelled. Your online payment of ₹${_displayAmount.round()} will be refunded within 5–7 business days.'
+                : 'Booking Cancelled.';
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(msg),
+                backgroundColor: AppColors.error,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+            context.go(AppRoutes.main, extra: 0);
           } else if (state.errorMessage != null &&
               state.errorMessage!.isNotEmpty) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -267,6 +233,7 @@ class _SearchingDriverViewState extends State<_SearchingDriverView>
         builder: (context, state) {
           final isTimedOut = state.status == DriverSearchStatus.timedOut;
           final isCancelling = state.status == DriverSearchStatus.cancelling;
+          final isCancelled = state.status == DriverSearchStatus.cancelled;
 
           return Scaffold(
             backgroundColor: AppColors.background,
@@ -289,10 +256,12 @@ class _SearchingDriverViewState extends State<_SearchingDriverView>
                       ),
                     ),
                     child: Icon(
-                      isTimedOut
-                          ? Icons.hourglass_bottom_rounded
-                          : Icons.radar_rounded,
-                      color: AppColors.primary,
+                      isCancelled
+                          ? Icons.cancel_outlined
+                          : (isTimedOut
+                                ? Icons.hourglass_bottom_rounded
+                                : Icons.radar_rounded),
+                      color: isCancelled ? AppColors.error : AppColors.primary,
                       size: 20,
                     ),
                   ),
@@ -303,9 +272,11 @@ class _SearchingDriverViewState extends State<_SearchingDriverView>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          isTimedOut
-                              ? 'Booking Pending'
-                              : 'Finding Your Driver',
+                          isCancelled
+                              ? 'Booking Cancelled'
+                              : (isTimedOut
+                                    ? 'Booking Pending'
+                                    : 'Finding Your Driver'),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -675,7 +646,32 @@ class _SearchingDriverViewState extends State<_SearchingDriverView>
                         ),
                       ],
                     ),
-                    child: isTimedOut
+                    child: isCancelled
+                        ? SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () =>
+                                  context.go(AppRoutes.main, extra: 0),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.black,
+                                foregroundColor: AppColors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Text(
+                                'Go to Home',
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          )
+                        : isTimedOut
                         ? Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [

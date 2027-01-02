@@ -56,6 +56,12 @@ import 'features/referral/domain/usecases/get_referral_info_usecase.dart';
 import 'features/wallet/data/datasources/user_wallet_remote_datasource.dart';
 import 'features/wallet/data/repositories/user_wallet_repository_impl.dart';
 import 'features/wallet/domain/usecases/get_user_wallet_usecase.dart';
+import 'features/tickets/data/datasources/tickets_remote_datasource.dart';
+import 'features/tickets/data/repositories/tickets_repository_impl.dart';
+import 'features/tickets/domain/usecases/create_support_ticket_usecase.dart';
+import 'features/tickets/domain/usecases/get_ticket_messages_usecase.dart';
+import 'features/tickets/domain/usecases/get_tickets_usecase.dart';
+import 'features/tickets/domain/usecases/reply_ticket_usecase.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -239,6 +245,20 @@ class _DriverCustomerAppState extends State<DriverCustomerApp>
     );
     final getUserWalletUseCase = GetUserWalletUseCase(userWalletRepository);
 
+    // Tickets dependencies
+    final ticketsRemoteDataSource = TicketsRemoteDataSourceImpl();
+    final ticketsRepository = TicketsRepositoryImpl(
+      remoteDataSource: ticketsRemoteDataSource,
+    );
+    final getTicketsUseCase = GetTicketsUseCase(ticketsRepository);
+    final createSupportTicketUseCase = CreateSupportTicketUseCase(
+      ticketsRepository,
+    );
+    final getTicketMessagesUseCase = GetTicketMessagesUseCase(
+      ticketsRepository,
+    );
+    final replyTicketUseCase = ReplyTicketUseCase(ticketsRepository);
+
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider.value(value: registerUseCase),
@@ -265,6 +285,10 @@ class _DriverCustomerAppState extends State<DriverCustomerApp>
         RepositoryProvider.value(value: requestValetBookingUseCase),
         RepositoryProvider.value(value: requestVehicleRetrievalUseCase),
         RepositoryProvider.value(value: getHomeDataUseCase),
+        RepositoryProvider.value(value: getTicketsUseCase),
+        RepositoryProvider.value(value: createSupportTicketUseCase),
+        RepositoryProvider.value(value: getTicketMessagesUseCase),
+        RepositoryProvider.value(value: replyTicketUseCase),
       ],
       child: MultiBlocProvider(
         providers: [

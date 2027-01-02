@@ -38,4 +38,22 @@ class TicketsRepositoryImpl implements TicketsRepository {
       priority: priority,
     );
   }
+
+  @override
+  Future<List<TicketMessageEntity>> getTicketMessages({
+    required String ticketId,
+  }) async {
+    return await remoteDataSource.getTicketMessages(ticketId: ticketId);
+  }
+
+  @override
+  Future<TicketMessageEntity> replyToTicket({
+    required String ticketId,
+    required String message,
+  }) async {
+    return await remoteDataSource.replyToTicket(
+      ticketId: ticketId,
+      message: message,
+    );
+  }
 }

@@ -41,7 +41,8 @@ class ApiEndpoints {
   static const String profile = '$baseUrl/user/profile';
   static const String userHome = '$baseUrl/user/home';
   static const String userWallet = '$baseUrl/user/wallet';
-  static const String driverSupport = '$baseUrl/driver/support';
+  static const String driverSupport = '$baseUrl/user/support';
+  static const String userSupportMessages = '$driverSupport/messages';
 
   // Settings & Banners
   static const String settings = '$baseUrl/user/settings';

@@ -46,3 +46,25 @@ class CreateSupportTicketEvent extends TicketsEvent {
   @override
   List<Object?> get props => [category, subject, message, bookingId, priority];
 }
+
+class LoadTicketMessagesEvent extends TicketsEvent {
+  final String ticketId;
+
+  const LoadTicketMessagesEvent({required this.ticketId});
+
+  @override
+  List<Object?> get props => [ticketId];
+}
+
+class ReplyTicketEvent extends TicketsEvent {
+  final String ticketId;
+  final String message;
+
+  const ReplyTicketEvent({
+    required this.ticketId,
+    required this.message,
+  });
+
+  @override
+  List<Object?> get props => [ticketId, message];
+}

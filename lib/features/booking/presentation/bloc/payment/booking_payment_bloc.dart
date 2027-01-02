@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
@@ -8,6 +9,7 @@ import 'booking_payment_state.dart';
 
 class BookingPaymentBloc
     extends Bloc<BookingPaymentEvent, BookingPaymentState> {
+  static String? _cachedLogoDataUri;
   final Razorpay _razorpay = Razorpay();
 
   BookingPaymentBloc() : super(const BookingPaymentState()) {
@@ -97,10 +99,25 @@ class BookingPaymentBloc
     debugPrint('External wallet selected: ${response.walletName}');
   }
 
-  void _onStartRazorpayPayment(
+  Future<String?> _getAppLogoDataUri() async {
+    if (_cachedLogoDataUri != null) return _cachedLogoDataUri;
+    try {
+      final byteData = await rootBundle.load('assets/images/logo.png');
+      final bytes = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+      _cachedLogoDataUri = 'data:image/png;base64,${base64Encode(bytes)}';
+      return _cachedLogoDataUri;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _onStartRazorpayPayment(
     StartRazorpayPaymentEvent event,
     Emitter<BookingPaymentState> emit,
-  ) {
+  ) async {
     final int amountInPaise = (event.amountInInr * 100).round();
     if (event.keyId.trim().isEmpty || amountInPaise <= 0) {
       emit(
@@ -121,11 +138,14 @@ class BookingPaymentBloc
       ),
     );
 
+    final logoDataUri = await _getAppLogoDataUri();
+
     final options = <String, dynamic>{
       'key': event.keyId.trim(),
       'amount': amountInPaise,
       'currency': event.currency.isNotEmpty ? event.currency : 'INR',
       'name': 'Drivonix',
+      if (logoDataUri != null) 'image': logoDataUri,
       'description': event.description,
       if (event.orderId != null && event.orderId!.trim().isNotEmpty)
         'order_id': event.orderId!.trim(),

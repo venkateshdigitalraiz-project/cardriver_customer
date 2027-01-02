@@ -22,6 +22,15 @@ abstract class TicketsRemoteDataSource {
     String? bookingId,
     required String priority,
   });
+
+  Future<List<TicketMessageModel>> getTicketMessages({
+    required String ticketId,
+  });
+
+  Future<TicketMessageModel> replyToTicket({
+    required String ticketId,
+    required String message,
+  });
 }
 
 class TicketsRemoteDataSourceImpl implements TicketsRemoteDataSource {
@@ -202,6 +211,152 @@ class TicketsRemoteDataSourceImpl implements TicketsRemoteDataSource {
     }
 
     String msg = 'Failed to submit ticket (${response.statusCode})';
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['message'] != null) {
+        msg = decoded['message'].toString();
+      }
+    } catch (_) {}
+    throw Exception(msg);
+  }
+
+  @override
+  Future<List<TicketMessageModel>> getTicketMessages({
+    required String ticketId,
+  }) async {
+    final token = await AppAuthStorage.getOrCollectToken();
+    final uri = Uri.parse(
+      ApiEndpoints.userSupportMessages,
+    ).replace(queryParameters: {'ticketId': ticketId});
+    log('🚀 [TicketsRemoteDataSource] GET $uri');
+
+    final response = await _client
+        .get(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+          },
+        )
+        .timeout(const Duration(seconds: 15));
+
+    log(
+      '📥 [TicketsRemoteDataSource] GET MESSAGES status=${response.statusCode} body=${response.body}',
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final decoded = jsonDecode(response.body);
+      List<dynamic> rawList = [];
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final data = map['data'];
+        if (data is List) {
+          rawList = data;
+        } else if (data is Map && data['messages'] is List) {
+          rawList = data['messages'] as List;
+        } else if (map['messages'] is List) {
+          rawList = map['messages'] as List;
+        }
+      } else if (decoded is List) {
+        rawList = decoded;
+      }
+
+      return rawList
+          .whereType<Map>()
+          .map(
+            (e) => TicketMessageModel.fromJson(Map<String, dynamic>.from(e)),
+          )
+          .toList();
+    }
+
+    if (response.statusCode == 404) {
+      final cached = await _readCachedTickets();
+      for (final t in cached) {
+        if (t.id == ticketId || t.ticketNumber == ticketId) {
+          return t.replies
+              .map(
+                (r) => TicketMessageModel(
+                  id: r.id,
+                  ticketId: r.ticketId,
+                  ticketMongoId: r.ticketMongoId,
+                  senderRole: r.senderRole,
+                  senderName: r.senderName,
+                  message: r.message,
+                  createdAt: r.createdAt,
+                ),
+              )
+              .toList();
+        }
+      }
+      return [];
+    }
+
+    String msg = 'Failed to load messages (${response.statusCode})';
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map && decoded['message'] != null) {
+        msg = decoded['message'].toString();
+      }
+    } catch (_) {}
+    throw Exception(msg);
+  }
+
+  @override
+  Future<TicketMessageModel> replyToTicket({
+    required String ticketId,
+    required String message,
+  }) async {
+    final token = await AppAuthStorage.getOrCollectToken();
+    final uri = Uri.parse(ApiEndpoints.userSupportMessages);
+    final payload = {'ticketId': ticketId, 'text': message};
+    log('🚀 [TicketsRemoteDataSource] POST $uri | body=$payload');
+
+    final response = await _client
+        .post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    log(
+      '📥 [TicketsRemoteDataSource] POST MESSAGE status=${response.statusCode} body=${response.body}',
+    );
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        final data = map['data'];
+        if (data is Map) {
+          final dataMap = Map<String, dynamic>.from(data);
+          final inner = dataMap['message'] is Map
+              ? Map<String, dynamic>.from(dataMap['message'] as Map)
+              : dataMap;
+          return TicketMessageModel.fromJson({
+            'sender': 'customer',
+            'ticketId': ticketId,
+            ...inner,
+            if (inner['text'] == null && inner['message'] == null)
+              'text': message,
+          });
+        }
+      }
+      return TicketMessageModel(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        ticketId: ticketId,
+        senderRole: 'customer',
+        senderName: 'You',
+        message: message,
+        createdAt: DateTime.now(),
+      );
+    }
+
+    String msg = 'Failed to send message (${response.statusCode})';
     try {
       final decoded = jsonDecode(response.body);
       if (decoded is Map && decoded['message'] != null) {
